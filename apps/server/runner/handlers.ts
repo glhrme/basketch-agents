@@ -45,6 +45,7 @@ import type { BrowserViews } from "./browser-views";
 import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-gate";
 import type { DesktopManager } from "./desktop";
 import { type DesktopSessions, freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
+import type { DevPreviews } from "./dev-preview";
 import type { EgressShare } from "./egress-share";
 import { RunnerError, toMachineError } from "./errors";
 import { runCommand } from "./exec";
@@ -197,6 +198,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "phone.screenshot",
   "phone.logs",
   "egress.dial",
+  "preview.start",
 ]);
 
 /**
@@ -309,6 +311,10 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "report.collect": "machine",
   // Root's: its data socket needs the machine token, and the connection is the computer's, not an agent's.
   "egress.dial": "machine",
+  // ADR 0296: the dev server runs as the agent, in its worker; its connections need the machine token, root's.
+  "preview.start": "agent",
+  "preview.stop": "agent",
+  "preview.dial": "machine",
   // Root's: its loopback proxy is the computer's, and root hands its agents the proxy settings.
   "egress.proxy": "machine",
   // Root's: the proxy's user and password stay in root's memory, and root hands its agents the loopback address.
@@ -477,6 +483,11 @@ export interface HandlerContext {
   chooseProxy?: (url: string | null) => Promise<boolean>;
   /** `EGRESS_ONLY_PROTOCOL`: the workspace uses only the lending computer's internet now, or no longer. */
   egressOnly?: (on: boolean) => Promise<boolean>;
+  /**
+   * `DEV_PREVIEW_PROTOCOL` (ADR 0296): the dev servers of code projects' previews this process started, and the
+   * connections it carries to them. In system mode the agent's worker starts them, root dials them.
+   */
+  previews?: DevPreviews;
 }
 
 export interface RequestScope {
@@ -868,6 +879,11 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   }
   if (req.op === "stream.open") return handleStream(ctx, req, scope);
   if (req.op === "terminal.list" || req.op === "terminal.end") return handleTerminalGroup(ctx, req);
+  if (req.op === "preview.dial") {
+    const { previews, streams } = ctx;
+    if (!previews || !streams) throw new RunnerError("unsupported", "This runner carries no preview");
+    return previews.dial(req, (streamId) => streams.dial(streamId, "preview", scope.signal));
+  }
   if (req.op === "egress.dial") {
     const { egressShare, streams } = ctx;
     if (!egressShare || !streams) throw new RunnerError("bad_request", "This runner lends no connection");
@@ -974,6 +990,24 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     req.op === "desktop.text"
   ) {
     return handleDesktopUse(ctx, req);
+  }
+  if (req.op === "preview.start" || req.op === "preview.stop") {
+    if (!ctx.previews) throw new RunnerError("unsupported", "This runner starts no preview");
+    if (!req.agent) throw new RunnerError("bad_request", "A preview belongs to an agent's worktree");
+    if (req.op === "preview.stop") return ctx.previews.stop(req);
+    // The agent's own commands run its project's scripts already: a preview needs them on, as they are.
+    requireTool(ctx, "commands");
+    const folder = await resolvePath(ctx, requireString(req.cwd, "cwd"));
+    if (!folder.exists || !(await stat(folder.abs)).isDirectory()) {
+      throw new RunnerError("not_found", `The worktree ${req.cwd} isn't on this computer`);
+    }
+    // A person opened the preview: that is their approval of this very command, as an approval card's is. What the
+    // command policy never runs here still doesn't.
+    const agent = req.agent;
+    return ctx.previews.start(folder.abs, req, async (command, cwd) => {
+      const held = await commandApproval(command, { cwd, own: ownBranches(agent), how: ASK_AGAIN, script: true });
+      if (held?.never) throw new RunnerError("not_allowed", held.message);
+    });
   }
   if (req.op === "apps.run") {
     if (!ctx.apps) throw new RunnerError("unsupported", "Agents can't use the person's apps on this computer");

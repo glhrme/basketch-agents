@@ -12906,6 +12906,33 @@
       "count_one": "{{count}} Befehl",
       "count_other": "{{count}} Befehle"
     },
+    "cli": {
+      "title": "Live-Arbeit",
+      "label": "Die Arbeit von {{name}}, live",
+      "empty": "Was {{name}} in dieser Sitzung liest, bearbeitet und ausführt, erscheint hier Schritt für Schritt.",
+      "turn": "Runde {{n}}",
+      "failed": "Diese Runde ist fehlgeschlagen",
+      "stopped": "Diese Runde wurde gestoppt",
+      "working": "arbeitet",
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte"
+    },
+    "preview": {
+      "title": "Vorschau",
+      "intro": "Starte den Entwicklungsserver des Projekts auf dem Computer von {{name}}, um die App hier zu sehen. Sie aktualisiert sich, während der Agent sie bearbeitet.",
+      "start": "Vorschau starten",
+      "starting": "Entwicklungsserver wird gestartet",
+      "frame": "Vorschau der App der Sitzung",
+      "reload": "Neu laden",
+      "openTab": "In neuem Tab öffnen",
+      "stop": "Entwicklungsserver stoppen",
+      "elsewhere": "Der Entwicklungsserver läuft auf Port {{port}} des Computers von {{name}}. Dieser Server zeigt Vorschauen auf dem Bildschirm des Agenten.",
+      "showScreen": "Bildschirm zeigen",
+      "retry": "Erneut versuchen",
+      "on": "an",
+      "off": "aus",
+      "port": "Port {{port}}"
+    },
     "gitTab": {
       "openFile": "Datei öffnen",
       "label": "Git",
@@ -17523,6 +17550,11 @@
       "deviceGone": "Dieses Handy ist nicht mehr im Workspace.",
       "terminalNotYours": "Nur wer dieses Terminal geöffnet hat, wer die Sitzung geöffnet hat, oder ein Admin kann es schließen.",
       "terminalGone": "Dieses Terminal ist schon geschlossen.",
+      "previewNotProject": "Nur die Sitzung eines Code-Projekts hat eine Vorschau.",
+      "previewMoved": "Der Agent arbeitet jetzt auf einem anderen Computer, daher ist die Vorschau dieser Sitzung dort nicht mehr.",
+      "previewFailed": "Der Entwicklungsserver ist nicht gestartet. Prüfe das dev-Skript des Projekts und versuche es erneut.",
+      "previewBusy": "Ein anderes Programm nutzt den Port des Projekts auf dem Computer. Stoppe es oder ändere den Port des Projekts.",
+      "previewPaused": "Der Computer ist pausiert.",
       "tooManyConversations": "Diese Sitzung hat schon so viele Unterhaltungen, wie sie zulässt.",
       "mainConversation": "Die Hauptunterhaltung wird mit der Sitzung geschlossen.",
       "conversationWorking": "Der Agent arbeitet noch in dieser Unterhaltung. Stoppe ihn zuerst, um sie zu schließen."

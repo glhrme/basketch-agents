@@ -1,5 +1,6 @@
 import { brainTopic, channelTopic, type PubSub, parseBrainEvent, type WireBrainEvent } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import { type CliToolSummary, cliToolSummary } from "./cli-tools";
 import { type CodeSessionRow, requireCodeSession } from "./code-sessions";
 import { cutTextEnd } from "./format";
 
@@ -34,8 +35,10 @@ export const STREAM_TEXT_MAX = 8_000;
 
 type Content =
   | { type: "text"; text: string }
-  | { type: "tool_use"; id: string; name: string; input?: unknown }
-  | { type: "tool_result"; tool_use_id: string; content?: string; is_error: boolean };
+  /** `cli` (ADR 0296): the call as the apps' line says it ("Editing src/App.tsx"), for the CLI's own tools. */
+  | { type: "tool_use"; id: string; name: string; input?: unknown; cli?: CliToolSummary }
+  /** `cli` (ADR 0296): the line again with what the call came to ("+2 −1", "exit 1"). */
+  | { type: "tool_result"; tool_use_id: string; content?: string; is_error: boolean; cli?: CliToolSummary };
 
 /** One line, in the shape of Claude Code's `stream-json` (`system`, `assistant`, `user`, `result`), with its run. */
 export type CodeStreamEvent =
@@ -83,15 +86,21 @@ export interface RunStream {
   sessionId: string | null;
   /** Tool calls by id: their names, so their results and output know whether they are the CLI's own. */
   tools: Map<string, string>;
+  /** The CLI's own calls' input by id, for their result's line. */
+  inputs: Map<string, unknown>;
+  /** The worktree, relative to the agent's folder: the lines name paths inside it. */
+  cwd: string;
   usage?: Extract<WireBrainEvent, { type: "usage" }>;
   /** It ended (`done`/`error` seen): `run.finished` adds nothing then. */
   ended: boolean;
 }
 
-export const runStream = (runId: string, sessionId: string | null = null): RunStream => ({
+export const runStream = (runId: string, sessionId: string | null = null, cwd = ""): RunStream => ({
   runId,
   sessionId,
   tools: new Map(),
+  inputs: new Map(),
+  cwd,
   ended: false,
 });
 
@@ -107,12 +116,20 @@ export function streamJsonOf(run: RunStream, event: WireBrainEvent): CodeStreamE
       if (run.tools.has(event.id)) return null;
       run.tools.set(event.id, event.name);
       const own = CLI_OWN_TOOLS.has(event.name);
+      if (own) run.inputs.set(event.id, event.input);
       return {
         type: "assistant",
         ...base,
         message: {
           content: [
-            { type: "tool_use", id: event.id, name: event.name, ...(own ? { input: inputOf(event.input) } : {}) },
+            {
+              type: "tool_use",
+              id: event.id,
+              name: event.name,
+              ...(own
+                ? { input: inputOf(event.input), cli: cliToolSummary(event.name, event.input, null, run.cwd) }
+                : {}),
+            },
           ],
         },
       };
@@ -122,6 +139,9 @@ export function streamJsonOf(run: RunStream, event: WireBrainEvent): CodeStreamE
       const name = run.tools.get(event.id) ?? event.name;
       const own = CLI_OWN_TOOLS.has(name);
       if (!event.executed) return null;
+      const result = { content: event.executed.content, isError: event.executed.isError === true };
+      const cli = own ? cliToolSummary(name, run.inputs.get(event.id) ?? event.input, result, run.cwd) : null;
+      run.inputs.delete(event.id);
       return {
         type: "user",
         ...base,
@@ -132,6 +152,7 @@ export function streamJsonOf(run: RunStream, event: WireBrainEvent): CodeStreamE
               tool_use_id: event.id,
               ...(own ? { content: cut(event.executed.content) } : {}),
               is_error: event.executed.isError === true,
+              ...(cli ? { cli } : {}),
             },
           ],
         },
@@ -245,7 +266,7 @@ export async function followCodeSession(
   };
   const attach = (runId: string) => {
     if (runs.has(runId) || signal.aborted) return;
-    const stream = runStream(runId);
+    const stream = runStream(runId, null, row.worktreePath ?? "");
     const followed = {
       stream,
       off: () => {},

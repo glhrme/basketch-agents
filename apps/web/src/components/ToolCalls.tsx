@@ -158,7 +158,7 @@ export function useCallLogo() {
 }
 
 /** A computer brain's own calls in a code session by what they did (ADR 0215): their icon on the line. */
-const CLI_ICON: Record<CliVerb, IconName> = {
+export const CLI_ICON: Record<CliVerb, IconName> = {
   read: "file",
   search: "search",
   edit: "edit",

@@ -83,6 +83,7 @@ import {
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
+  createPreviewTunnels,
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
@@ -762,6 +763,8 @@ export function buildEngine(o: EngineOptions) {
   // screened no terminal opens: a shell nobody screens would be the way around it.
   const egressRelay = createEgressRelay({ db, hub: machineHub, log: o.log });
   const egressFetch = createEgressFetch(egressRelay);
+  // A code project's preview (ADR 0296): each connection to its dev server is one the computer dials.
+  const previewTunnels = createPreviewTunnels({ hub: machineHub, log: o.log });
   const streams = createStreamBroker({
     db,
     hub: machineHub,
@@ -781,9 +784,11 @@ export function buildEngine(o: EngineOptions) {
     recheck: (stream) => recheckStream(db, stream),
     reauthorize: (stream, mode) => reauthorizeStream(db, stream, mode),
     // An agent browser's live view has a data socket of its own too (ADR 0040 §7.1).
-    // So does a lent connection's either side (ADR 0237).
+    // So does a lent connection's either side (ADR 0237), and a preview's connection to its dev server (ADR 0296).
     claim: (streamId, machineId, socket, hello) =>
-      egressRelay.claim(hello, machineId, socket) ?? browserLive.claimView(streamId, machineId, socket),
+      egressRelay.claim(hello, machineId, socket) ??
+      previewTunnels.claim(hello, machineId, socket) ??
+      browserLive.claimView(streamId, machineId, socket),
     onReady: (stream) => {
       desktopPointers.opened(stream);
       return sessions?.ready(stream);
@@ -1096,6 +1101,8 @@ export function buildEngine(o: EngineOptions) {
     machineHub,
     browserLive,
     streams,
+    /** A code project's preview's connections (ADR 0296), for the preview's origin. */
+    previewTunnels,
     /** Live files (ADR 0196): the documents this process hosts (its sockets, agents' tools, the routes). */
     live,
     /** What live files' engine functions take (making one, its pictures, office files). */

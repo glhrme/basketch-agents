@@ -13752,6 +13752,37 @@ export const ptBR = {
       count_one: "{{count}} comando",
       count_other: "{{count}} comandos",
     },
+    /** O Trabalho ao vivo da visão geral, numa sessão de um projeto de código (ADR 0296). */
+    cli: {
+      title: "Trabalho ao vivo",
+      label: "Trabalho de {{name}}, ao vivo",
+      empty: "O que {{name}} lê, edita e executa nesta sessão aparece aqui, passo a passo.",
+      turn: "Turno {{n}}",
+      failed: "Este turno falhou",
+      stopped: "Este turno foi interrompido",
+      working: "trabalhando",
+      steps_one: "{{count}} passo",
+      steps_other: "{{count}} passos",
+    },
+    /** A Prévia da visão geral, numa sessão de um projeto de código (ADR 0296). */
+    preview: {
+      title: "Prévia",
+      intro:
+        "Inicie o servidor de desenvolvimento do projeto no computador de {{name}} para ver o app aqui. Ele se atualiza enquanto o agente edita.",
+      start: "Iniciar prévia",
+      starting: "Iniciando o servidor de desenvolvimento",
+      frame: "Prévia do app da sessão",
+      reload: "Recarregar",
+      openTab: "Abrir em nova aba",
+      stop: "Parar o servidor de desenvolvimento",
+      elsewhere:
+        "O servidor de desenvolvimento roda na porta {{port}} do computador de {{name}}. Este servidor mostra prévias na tela do agente.",
+      showScreen: "Mostrar a tela",
+      retry: "Tentar de novo",
+      on: "ligada",
+      off: "desligada",
+      port: "porta {{port}}",
+    },
     /** A aba Git do painel: a branch, o que não foi commitado, os commits, cada diff no lugar. */
     gitTab: {
       /** On a file's diff: opens the file itself, to edit it. */
@@ -18278,6 +18309,11 @@ export const ptBR = {
       /** Closing one of the session's terminals from its list. */
       terminalNotYours: "Só quem abriu este terminal, quem abriu a sessão ou um administrador pode fechá-lo.",
       terminalGone: "Este terminal já foi fechado.",
+      previewNotProject: "Só a sessão de um projeto de código tem prévia.",
+      previewMoved: "O agente trabalha em outro computador agora, então a prévia desta sessão não está mais lá.",
+      previewFailed: "O servidor de desenvolvimento não iniciou. Confira o script dev do projeto e tente de novo.",
+      previewBusy: "Outro programa usa a porta do projeto no computador. Pare-o ou mude a porta do projeto.",
+      previewPaused: "O computador está pausado.",
       /** Opening one more conversation in a session that has as many as it may (ADR 0215 §16). */
       tooManyConversations: "Esta sessão já tem o máximo de conversas.",
       /** Closing the session's main conversation (ADR 0215 §16). */

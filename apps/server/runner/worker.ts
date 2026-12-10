@@ -26,6 +26,7 @@ import { DEFAULT_LIMITS, machineOs, prepareWorkspace } from "./daemon";
 import { type DelegatedBridge, DelegatedTools, delegatedTask, parseBridge, type ToolNotice } from "./delegated-tools";
 import { DesktopManager, type DesktopManagerOptions } from "./desktop";
 import { taskRoomNow } from "./desktop-session";
+import { DevPreviews } from "./dev-preview";
 import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
@@ -824,6 +825,8 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     ownHome: workspaceReal,
     browser,
     desktopUse,
+    // ADR 0296: a preview's dev server runs as the agent, so in its worker.
+    previews: new DevPreviews(),
   };
   const connection = new RunnerConnection({
     url: "supervisor",

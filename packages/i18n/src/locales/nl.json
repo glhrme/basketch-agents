@@ -12974,6 +12974,33 @@
       "count_one": "{{count}} opdracht",
       "count_other": "{{count}} opdrachten"
     },
+    "cli": {
+      "title": "Live werk",
+      "label": "Het werk van {{name}}, live",
+      "empty": "Wat {{name}} in deze sessie leest, bewerkt en uitvoert, verschijnt hier stap voor stap.",
+      "turn": "Beurt {{n}}",
+      "failed": "Deze beurt is mislukt",
+      "stopped": "Deze beurt is gestopt",
+      "working": "aan het werk",
+      "steps_one": "{{count}} stap",
+      "steps_other": "{{count}} stappen"
+    },
+    "preview": {
+      "title": "Voorbeeld",
+      "intro": "Start de ontwikkelserver van het project op de computer van {{name}} om de app hier te zien. Hij werkt bij terwijl de agent hem bewerkt.",
+      "start": "Voorbeeld starten",
+      "starting": "Ontwikkelserver wordt gestart",
+      "frame": "Voorbeeld van de app van de sessie",
+      "reload": "Opnieuw laden",
+      "openTab": "Openen in een nieuw tabblad",
+      "stop": "Ontwikkelserver stoppen",
+      "elsewhere": "De ontwikkelserver draait op poort {{port}} van de computer van {{name}}. Deze server toont voorbeelden op het scherm van de agent.",
+      "showScreen": "Scherm tonen",
+      "retry": "Opnieuw proberen",
+      "on": "aan",
+      "off": "uit",
+      "port": "poort {{port}}"
+    },
     "gitTab": {
       "openFile": "Bestand openen",
       "label": "Git",
@@ -17588,6 +17615,11 @@
       "deviceGone": "Deze telefoon zit niet meer in de werkruimte.",
       "terminalNotYours": "Alleen wie deze terminal heeft geopend, wie de sessie heeft geopend of een beheerder kan hem sluiten.",
       "terminalGone": "Deze terminal is al gesloten.",
+      "previewNotProject": "Alleen de sessie van een codeproject heeft een voorbeeld.",
+      "previewMoved": "De agent werkt nu op een andere computer, dus het voorbeeld van deze sessie is daar niet meer.",
+      "previewFailed": "De ontwikkelserver is niet gestart. Controleer het dev-script van het project en probeer het opnieuw.",
+      "previewBusy": "Een ander programma gebruikt de poort van het project op de computer. Stop het of wijzig de poort van het project.",
+      "previewPaused": "De computer is gepauzeerd.",
       "tooManyConversations": "Deze sessie heeft al het maximale aantal gesprekken.",
       "mainConversation": "Het hoofdgesprek sluit samen met de sessie.",
       "conversationWorking": "De agent werkt nog in dit gesprek. Stop hem eerst om het te sluiten."

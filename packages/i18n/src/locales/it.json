@@ -13416,6 +13416,33 @@
       "count_many": "{{count}} comandi",
       "count_other": "{{count}} comandi"
     },
+    "cli": {
+      "title": "Lavoro dal vivo",
+      "label": "Il lavoro di {{name}}, dal vivo",
+      "empty": "Quello che {{name}} legge, modifica ed esegue in questa sessione compare qui, passo dopo passo.",
+      "turn": "Turno {{n}}",
+      "failed": "Questo turno non è riuscito",
+      "stopped": "Questo turno è stato interrotto",
+      "working": "al lavoro",
+      "steps_one": "{{count}} passo",
+      "steps_other": "{{count}} passi"
+    },
+    "preview": {
+      "title": "Anteprima",
+      "intro": "Avvia il server di sviluppo del progetto sul computer di {{name}} per vedere l'app qui. Si aggiorna mentre l'agente la modifica.",
+      "start": "Avvia anteprima",
+      "starting": "Avvio del server di sviluppo",
+      "frame": "Anteprima dell'app della sessione",
+      "reload": "Ricarica",
+      "openTab": "Apri in una nuova scheda",
+      "stop": "Ferma il server di sviluppo",
+      "elsewhere": "Il server di sviluppo gira sulla porta {{port}} del computer di {{name}}. Questo server mostra le anteprime sullo schermo dell'agente.",
+      "showScreen": "Mostra lo schermo",
+      "retry": "Riprova",
+      "on": "attiva",
+      "off": "spenta",
+      "port": "porta {{port}}"
+    },
     "gitTab": {
       "openFile": "Apri il file",
       "label": "Git",
@@ -18133,6 +18160,11 @@
       "deviceGone": "Questo telefono non è più nello spazio di lavoro.",
       "terminalNotYours": "Solo chi ha aperto questo terminale, chi ha aperto la sessione o un amministratore può chiuderlo.",
       "terminalGone": "Questo terminale è già chiuso.",
+      "previewNotProject": "Solo la sessione di un progetto di codice ha un'anteprima.",
+      "previewMoved": "Ora l'agente lavora su un altro computer, quindi l'anteprima di questa sessione non è più lì.",
+      "previewFailed": "Il server di sviluppo non è partito. Controlla lo script dev del progetto, poi riprova.",
+      "previewBusy": "Un altro programma usa la porta del progetto sul computer. Fermalo o cambia la porta del progetto.",
+      "previewPaused": "Il computer è in pausa.",
       "tooManyConversations": "Questa sessione ha già il numero massimo di conversazioni.",
       "mainConversation": "La conversazione principale si chiude con la sessione.",
       "conversationWorking": "L'agente sta ancora lavorando in questa conversazione. Fermalo prima di chiuderla."

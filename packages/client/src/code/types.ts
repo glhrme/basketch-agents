@@ -35,6 +35,8 @@ export interface CodeSession {
   worktree: { state: CodeWorktreeState; error: string | null; errorCode: "github_access" | null };
   /** A project only on the agent's computer (no remote): no push, no pull request. */
   local: boolean;
+  /** The code project it belongs to (ADR 0295), whose dev server its preview runs (ADR 0296); null: none. */
+  codeProjectId?: string | null;
   pr: { number: number; url: string | null } | null;
   /** The last known size of the change against the base (`at` null: never read). */
   stat: { files: number; added: number; removed: number; at: string | null };
@@ -337,4 +339,16 @@ export interface CodeFile {
   truncated: boolean;
   /** What it holds, as git names it: a save sends the one it started from. Empty unless `ok`. */
   rev: string;
+}
+
+/**
+ * A code project's session's preview (ADR 0296): its dev server on the agent's computer (the project's port) and the
+ * page that shows it, on the server's preview origin with a ticket for an hour. `url` null: this server has no preview
+ * origin, and the agent's screen shows the dev server instead.
+ */
+export interface CodePreview {
+  state: "running" | "stopped";
+  port: number;
+  command: string | null;
+  url: string | null;
 }

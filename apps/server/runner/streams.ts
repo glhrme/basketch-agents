@@ -217,14 +217,14 @@ export class DataSockets {
 
   async dial(
     streamId: string,
-    kind: "desktop" | "terminal" | "browserView" | "phone" | "egress",
+    kind: "desktop" | "terminal" | "browserView" | "phone" | "egress" | "preview",
     signal?: AbortSignal,
     egress?: { host: string; port: number },
   ): Promise<DataSocket> {
     const { relayed, ...dial } = this.opts;
     // Phones are only reached by single-user runners, which count nothing; a lent connection's bytes are counted by
-    // whoever lends it and, on the workspace's computer, by its network guard.
-    const bytes = kind === "phone" || kind === "egress" ? undefined : relayed?.[kind];
+    // whoever lends it and, on the workspace's computer, by its network guard; a preview's stay on the person's own page.
+    const bytes = kind === "phone" || kind === "egress" || kind === "preview" ? undefined : relayed?.[kind];
     const turn = this.turn;
     let socket: DataSocket | null = null;
     socket = await openDataSocket({

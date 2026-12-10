@@ -136,6 +136,7 @@ import {
 import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connection";
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
+import { DevPreviews } from "./dev-preview";
 import { diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
 import { EgressObservation, probeEgress } from "./egress";
 import {
@@ -532,6 +533,8 @@ export class RunnerDaemon implements RequestObserver {
   private observeEgress = false;
   /** ADR 0237: what this computer lends (a person's), and the socket the workspace's own computer offers its guard. */
   private egressShare: EgressShare | undefined;
+  /** ADR 0296: the previews' dev servers this runner started (outside system mode) and their connections. */
+  private readonly previews = new DevPreviews();
   private egressRelay: { close(): void } | null = null;
   /**
    * ADR 0237 on a self-hosted server: the loopback proxy of a computer that borrows a person's internet. Once up it
@@ -1199,6 +1202,7 @@ export class RunnerDaemon implements RequestObserver {
     for (const t of this.timers) clearInterval(t);
     if (this.sharedLoginRetry) clearTimeout(this.sharedLoginRetry);
     this.desktops.close();
+    await this.previews.stopAll();
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     this.pairing?.abort();
     this.pairing = null;
@@ -1975,6 +1979,7 @@ export class RunnerDaemon implements RequestObserver {
       xcodeOpen: () => this.iphoneSetup().open("xcode"),
       reportParts: () => this.reportParts(),
       egressShare: this.egressShare,
+      previews: this.previews,
       egressProxy: (on) => this.borrowEgress(on),
       chooseProxy: (url) => this.chooseProxy(url),
       egressOnly: (on) => this.useOnlyLent(on),

@@ -12448,6 +12448,32 @@
       "failed": "gagal",
       "count_other": "{{count}} perintah"
     },
+    "cli": {
+      "title": "Kerja langsung",
+      "label": "Kerja {{name}}, langsung",
+      "empty": "Apa yang {{name}} baca, edit, dan jalankan di sesi ini muncul di sini, langkah demi langkah.",
+      "turn": "Giliran {{n}}",
+      "failed": "Giliran ini gagal",
+      "stopped": "Giliran ini dihentikan",
+      "working": "bekerja",
+      "steps_other": "{{count}} langkah"
+    },
+    "preview": {
+      "title": "Pratinjau",
+      "intro": "Mulai server pengembangan proyek di komputer {{name}} untuk melihat aplikasinya di sini. Pratinjau diperbarui saat agen mengeditnya.",
+      "start": "Mulai pratinjau",
+      "starting": "Memulai server pengembangan",
+      "frame": "Pratinjau aplikasi sesi",
+      "reload": "Muat ulang",
+      "openTab": "Buka di tab baru",
+      "stop": "Hentikan server pengembangan",
+      "elsewhere": "Server pengembangan berjalan di port {{port}} komputer {{name}}. Server ini menampilkan pratinjau di layar agen.",
+      "showScreen": "Tampilkan layar",
+      "retry": "Coba lagi",
+      "on": "aktif",
+      "off": "mati",
+      "port": "di port {{port}}"
+    },
     "gitTab": {
       "openFile": "Buka file",
       "label": "Git",
@@ -16933,6 +16959,11 @@
       "deviceGone": "Ponsel ini sudah tidak ada di ruang kerja.",
       "terminalNotYours": "Hanya yang membuka terminal ini, yang membuka sesi, atau administrator yang bisa menutupnya.",
       "terminalGone": "Terminal ini sudah ditutup.",
+      "previewNotProject": "Hanya sesi proyek kode yang punya pratinjau.",
+      "previewMoved": "Agen sekarang bekerja di komputer lain, jadi pratinjau sesi ini sudah tidak ada di sana.",
+      "previewFailed": "Server pengembangan tidak mulai. Periksa skrip dev proyek, lalu coba lagi.",
+      "previewBusy": "Program lain memakai port proyek di komputer. Hentikan program itu, atau ubah port proyek.",
+      "previewPaused": "Komputer sedang dijeda.",
       "tooManyConversations": "Sesi ini sudah mencapai batas jumlah percakapan.",
       "mainConversation": "Percakapan utama ditutup bersama sesinya.",
       "conversationWorking": "Agen masih bekerja di percakapan ini. Hentikan dulu untuk menutupnya."

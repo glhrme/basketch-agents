@@ -13389,6 +13389,33 @@
       "count_many": "{{count}} commandes",
       "count_other": "{{count}} commandes"
     },
+    "cli": {
+      "title": "Travail en direct",
+      "label": "Le travail de {{name}}, en direct",
+      "empty": "Ce que {{name}} lit, modifie et exécute dans cette session s'affiche ici, étape par étape.",
+      "turn": "Tour {{n}}",
+      "failed": "Ce tour a échoué",
+      "stopped": "Ce tour a été arrêté",
+      "working": "au travail",
+      "steps_one": "{{count}} étape",
+      "steps_other": "{{count}} étapes"
+    },
+    "preview": {
+      "title": "Aperçu",
+      "intro": "Démarrez le serveur de développement du projet sur l'ordinateur de {{name}} pour voir l'app ici. Elle se met à jour pendant que l'agent la modifie.",
+      "start": "Démarrer l'aperçu",
+      "starting": "Démarrage du serveur de développement",
+      "frame": "Aperçu de l'app de la session",
+      "reload": "Recharger",
+      "openTab": "Ouvrir dans un nouvel onglet",
+      "stop": "Arrêter le serveur de développement",
+      "elsewhere": "Le serveur de développement tourne sur le port {{port}} de l'ordinateur de {{name}}. Ce serveur affiche les aperçus sur l'écran de l'agent.",
+      "showScreen": "Afficher l'écran",
+      "retry": "Réessayer",
+      "on": "actif",
+      "off": "arrêté",
+      "port": "sur le port {{port}}"
+    },
     "gitTab": {
       "openFile": "Ouvrir le fichier",
       "label": "Git",
@@ -18112,6 +18139,11 @@
       "deviceGone": "Ce téléphone n'est plus dans l'espace de travail.",
       "terminalNotYours": "Seuls la personne qui a ouvert ce terminal, celle qui a ouvert la session ou un administrateur peuvent le fermer.",
       "terminalGone": "Ce terminal est déjà fermé.",
+      "previewNotProject": "Seule la session d'un projet de code a un aperçu.",
+      "previewMoved": "L'agent travaille maintenant sur un autre ordinateur, l'aperçu de cette session n'y est donc plus.",
+      "previewFailed": "Le serveur de développement n'a pas démarré. Vérifiez le script dev du projet, puis réessayez.",
+      "previewBusy": "Un autre programme utilise le port du projet sur l'ordinateur. Arrêtez-le ou changez le port du projet.",
+      "previewPaused": "L'ordinateur est en pause.",
       "tooManyConversations": "Cette session a déjà le nombre maximal de conversations.",
       "mainConversation": "La conversation principale se ferme avec la session.",
       "conversationWorking": "L'agent travaille encore dans cette conversation. Arrêtez-le d'abord pour la fermer."

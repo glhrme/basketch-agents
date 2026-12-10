@@ -12832,6 +12832,33 @@
       "count_one": "{{count}} komut",
       "count_other": "{{count}} komut"
     },
+    "cli": {
+      "title": "Canlı çalışma",
+      "label": "{{name}} çalışması, canlı",
+      "empty": "{{name}} bu oturumda okuduklarını, düzenlediklerini ve çalıştırdıklarını burada adım adım gösterir.",
+      "turn": "Tur {{n}}",
+      "failed": "Bu tur başarısız oldu",
+      "stopped": "Bu tur durduruldu",
+      "working": "çalışıyor",
+      "steps_one": "{{count}} adım",
+      "steps_other": "{{count}} adım"
+    },
+    "preview": {
+      "title": "Önizleme",
+      "intro": "Uygulamayı burada görmek için projenin geliştirme sunucusunu {{name}} bilgisayarında başlat. Ajan düzenledikçe güncellenir.",
+      "start": "Önizlemeyi başlat",
+      "starting": "Geliştirme sunucusu başlatılıyor",
+      "frame": "Oturumun uygulamasının önizlemesi",
+      "reload": "Yeniden yükle",
+      "openTab": "Yeni sekmede aç",
+      "stop": "Geliştirme sunucusunu durdur",
+      "elsewhere": "Geliştirme sunucusu {{name}} bilgisayarının {{port}} portunda çalışıyor. Bu sunucu önizlemeleri ajanın ekranında gösterir.",
+      "showScreen": "Ekranı göster",
+      "retry": "Tekrar dene",
+      "on": "açık",
+      "off": "kapalı",
+      "port": "{{port}} portu"
+    },
     "gitTab": {
       "openFile": "Dosyayı aç",
       "label": "Git",
@@ -17443,6 +17470,11 @@
       "deviceGone": "Bu telefon artık çalışma alanında değil.",
       "terminalNotYours": "Bu terminali yalnızca açan kişi, oturumu açan kişi ya da bir yönetici kapatabilir.",
       "terminalGone": "Bu terminal zaten kapatıldı.",
+      "previewNotProject": "Yalnızca bir kod projesinin oturumunda önizleme vardır.",
+      "previewMoved": "Ajan artık başka bir bilgisayarda çalışıyor, bu yüzden bu oturumun önizlemesi artık orada değil.",
+      "previewFailed": "Geliştirme sunucusu başlamadı. Projenin dev betiğini kontrol et ve tekrar dene.",
+      "previewBusy": "Bilgisayarda başka bir program projenin portunu kullanıyor. Onu durdur ya da projenin portunu değiştir.",
+      "previewPaused": "Bilgisayar duraklatıldı.",
       "tooManyConversations": "Bu oturum zaten en fazla sohbet sayısına ulaştı.",
       "mainConversation": "Ana sohbet oturumla birlikte kapanır.",
       "conversationWorking": "Ajan hâlâ bu sohbette çalışıyor. Kapatmak için önce durdurun."

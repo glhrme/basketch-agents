@@ -59,7 +59,7 @@ This record is the first of four: (1) projects, their folder and `CLAUDE.md`; (2
 project's folder, one turn at a time per folder, resuming `claudeSessionId`, its events streamed to the apps; (3)
 those events as cards in the conversation and the dev server's page beside it; (4) a visual canvas whose
 specification the CLI applies to the code. Steps 2 to 4 get their own records or addenda: step 2 is ADR 0295, where each session of a project is a code
-session in a worktree of its own, and `claudeSessionId` became its latest session's.
+session in a worktree of its own, and `claudeSessionId` became its latest session's. Step 3 is ADR 0296: the cards are the session overview's Live work, and the dev server's page comes from the agent's computer through a data socket, on an origin of its own.
 
 ## Consequences
 

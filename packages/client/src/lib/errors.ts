@@ -237,6 +237,16 @@ const KNOWN = {
   // Closing one of its conversations: the main one closes with the session; one at work, only stopped first.
   "code_session.main_conversation": "errors.codeSession.mainConversation",
   "code_session.conversation_working": "errors.codeSession.conversationWorking",
+  // A code project's session's preview (ADR 0296).
+  "code_preview.not_project": "errors.codeSession.previewNotProject",
+  "code_preview.not_ready": "errors.codeSession.notReady",
+  "code_preview.moved": "errors.codeSession.previewMoved",
+  "code_preview.failed": "errors.codeSession.previewFailed",
+  "code_preview.busy": "errors.codeSession.previewBusy",
+  "code_preview.commands_off": "errors.mission.execDisabled",
+  "code_preview.paused": "errors.codeSession.previewPaused",
+  "code_preview.offline": "errors.mission.computerOffline",
+  "code_preview.runner_outdated": "errors.mission.runnerOutdated",
   "mission.exec_disabled": "errors.mission.execDisabled",
   "mission.runner_outdated": "errors.mission.runnerOutdated",
   "mission.codex_windows": "errors.mission.codexWindows",
