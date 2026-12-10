@@ -115,6 +115,7 @@ import {
   deviceWaitHooks,
   type EmailArt,
   emailArtAt,
+  ensureCodeProjectsOn,
   ensureCodeSessionsOn,
   envSpeechEngines,
   feedbackDestination,
@@ -717,6 +718,8 @@ export function buildEngine(o: EngineOptions) {
       await ensureCodeSessionsOn({ db, pubsub: adapters.pubsub, hub: machineHub, git: sandbox.git }, machineId).catch(
         () => undefined,
       );
+      // Projects whose folder or CLAUDE.md waited for this computer (ADR 0294).
+      await ensureCodeProjectsOn({ db, hub: machineHub }, machineId).catch(() => undefined);
     },
     phonesChanged: deviceWaits.phonesChanged,
   };

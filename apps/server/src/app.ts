@@ -46,6 +46,7 @@ import { browserProfileRoutes } from "./routes/app/browser-profiles";
 import { calendarRoutes } from "./routes/app/calendar";
 import { channelRoutes } from "./routes/app/channels";
 import { chatRoutes } from "./routes/app/chat";
+import { codeProjectRoutes } from "./routes/app/code-projects";
 import { codeSessionRoutes } from "./routes/app/code-sessions";
 import { connectorRoutes } from "./routes/app/connectors";
 import { customConnectorRoutes } from "./routes/app/connectors-custom";
@@ -288,6 +289,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", missionRoutes(deps));
     // Code sessions (ADR 0215): a request in its own worktree on the agent's computer, with its conversation.
     api.route("/app", codeSessionRoutes(deps));
+    // Projects (ADR 0294): a folder on the agent's computer with the CLAUDE.md its settings write.
+    api.route("/app", codeProjectRoutes(deps));
     api.route("/app", wikiRoutes(deps));
     api.route("/app", routineRoutes(deps));
     api.route("/app", calendarRoutes(deps));
