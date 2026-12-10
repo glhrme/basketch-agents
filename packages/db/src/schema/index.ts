@@ -4,6 +4,7 @@ export * from "./auth";
 export * from "./browser";
 export * from "./chat";
 export * from "./code";
+export * from "./code-projects";
 export * from "./connectors";
 export * from "./context";
 export * from "./dashboards";

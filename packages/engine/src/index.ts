@@ -75,6 +75,8 @@ export * from "./chat-prefs";
 export * from "./chat-tools";
 export * from "./claude-auth-policy";
 export * from "./cli-fetch";
+export * from "./code-project-claude-md";
+export * from "./code-projects";
 export * from "./code-session-devices";
 export * from "./code-session-events";
 export * from "./code-session-terminals";

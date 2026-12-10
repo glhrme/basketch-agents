@@ -1015,7 +1015,7 @@ async function prepare(deps: CodeSessionDeps, sessionId: string): Promise<CodeSe
   /** How that last went: whether the remote's newest code was fetched just now (`baseFromOf`). */
   let synced: GitSyncRepo["status"] | null = null;
   if (isLocalSession(row)) {
-    const made = await ensureLocalProject(hub, machineId, row, scope, agent.name);
+    const made = await ensureLocalProject(hub, machineId, row.repoDir, scope, agent.name);
     if (made === "away") return row;
     if (made !== "ok") return failSession(deps, row, made);
   } else if (deps.git) {
@@ -1110,14 +1110,14 @@ export function baseFromOf(
  * in a first commit) when it isn't a repository with a commit yet, so the session's worktree can start from it.
  * "ok", "away" (offline, paused) or why it failed.
  */
-async function ensureLocalProject(
+export async function ensureLocalProject(
   hub: MachineCaller,
   machineId: string,
-  row: CodeSessionRow,
+  folder: string,
   scope: AgentScope,
   agentName: string,
 ): Promise<"ok" | "away" | string> {
-  const dir = shellQuote(row.repoDir);
+  const dir = shellQuote(folder);
   const who = `-c user.name=${shellQuote(agentName)} -c user.email=${shellQuote(`${scope.handle}@agents.local`)}`;
   const command =
     `mkdir -p ${dir} && cd ${dir} && if ! git rev-parse --verify -q HEAD >/dev/null 2>&1; then ` +
