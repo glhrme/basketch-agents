@@ -38,6 +38,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { CommandsPane, useCommandsLine } from "./CodeCommands";
+import { DesignPane, type DesignState } from "./CodeDesign";
 import { FilesPane } from "./CodeFiles";
 import { type GitOpened, GitPane } from "./CodeGit";
 import { CliPane, cardText, PreviewPane, runningTurn, stepCount, useCliFeed } from "./CodeLive";
@@ -60,6 +61,7 @@ import {
   cliSummary,
   commandsSummary,
   computerSummary,
+  designSummary,
   filesSummary,
   phoneSummary,
   previewSummary,
@@ -230,6 +232,7 @@ export function CodeOverview({
   const turn = runningTurn(feed);
   const lastCard = turn?.items.findLast((i) => i.kind === "tool");
   const [preview, setPreview] = useState<CodePreview | null>(null);
+  const [design, setDesign] = useState<DesignState>({ state: null, nodes: 0, dirty: false });
 
   const titleOf = (s: Section): string => {
     switch (s.kind) {
@@ -247,6 +250,8 @@ export function CodeOverview({
         return t("codeTerminal.label");
       case "preview":
         return t("codeSessions.preview.title");
+      case "design":
+        return t("codeSessions.design.title");
       case "cli":
         return t("codeSessions.cli.title");
     }
@@ -282,6 +287,8 @@ export function CodeOverview({
         return terminalSummary(t, { open: tabs.terminalOpen, name: terminalName }, room);
       case "preview":
         return previewSummary(t, preview?.state === "running" ? preview : null, room);
+      case "design":
+        return designSummary(t, design, room);
       case "cli":
         return cliSummary(
           t,
@@ -553,6 +560,18 @@ export function CodeOverview({
         ) : (
           <p className="code-empty">{t("codeSessions.panel.notReady")}</p>
         );
+      case "design":
+        return session.worktree.state === "ready" ? (
+          <DesignPane
+            orgId={org.id}
+            sessionId={session.id}
+            agentName={agent?.name ?? ""}
+            acts={acts}
+            onState={setDesign}
+          />
+        ) : (
+          <p className="code-empty">{t("codeSessions.panel.notReady")}</p>
+        );
       case "cli":
         return <CliPane feed={feed} agentName={agent?.name ?? ""} />;
     }
@@ -608,7 +627,9 @@ export function CodeOverview({
               described={s.kind === "computer" ? agent !== null && !elsewhere : phoneOf(s) !== null}
               actions={actionsOf(s, i)}
               stayMounted={
-                (s.kind === "terminal" && tabs.terminalOpen) || (s.kind === "preview" && preview?.state === "running")
+                (s.kind === "terminal" && tabs.terminalOpen) ||
+                (s.kind === "preview" && preview?.state === "running") ||
+                (s.kind === "design" && design.dirty)
               }
               draggable={!stacked}
               dragging={drag?.key === s.key}

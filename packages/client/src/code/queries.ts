@@ -17,6 +17,7 @@ export const codeKeys = {
   git: (orgId: string, sessionId: string) => ["org", orgId, "code", "one", sessionId, "git"] as const,
   gitLog: (orgId: string, sessionId: string) => ["org", orgId, "code", "one", sessionId, "git", "log"] as const,
   files: (orgId: string, sessionId: string) => ["org", orgId, "code", "one", sessionId, "files"] as const,
+  design: (orgId: string, sessionId: string) => ["org", orgId, "code", "one", sessionId, "design"] as const,
   file: (orgId: string, sessionId: string, path: string) =>
     ["org", orgId, "code", "one", sessionId, "file", path] as const,
   /** A session's card in the conversation it was opened from (ADR 0215 §19): `code_session.updated` reads it again. */
@@ -386,4 +387,32 @@ export const useStartCodePreview = (orgId: string, sessionId: string) => {
 export const useStopCodePreview = (orgId: string, sessionId: string) => {
   const api = useApi();
   return useMutation({ mutationFn: () => api.code.stopPreview(orgId, sessionId) });
+};
+
+/**
+ * A code project's session's design (ADR 0297): read once its Design section opens, saved from the rev it was read
+ * with (the answer is the file as it is now, kept as the read), and applied: the agent asked to read it.
+ */
+export const useCodeDesign = (orgId: string, sessionId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: codeKeys.design(orgId, sessionId),
+    queryFn: () => api.code.design(orgId, sessionId),
+    enabled,
+    staleTime: 10_000,
+  });
+};
+
+export const useSaveCodeDesign = (orgId: string, sessionId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.code.saveDesign>[2]) => api.code.saveDesign(orgId, sessionId, body),
+    onSuccess: (design) => qc.setQueryData(codeKeys.design(orgId, sessionId), design),
+  });
+};
+
+export const useApplyCodeDesign = (orgId: string, sessionId: string) => {
+  const api = useApi();
+  return useMutation({ mutationFn: (rootId?: string) => api.code.applyDesign(orgId, sessionId, rootId) });
 };

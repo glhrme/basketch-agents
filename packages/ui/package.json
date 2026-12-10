@@ -60,7 +60,8 @@
     "./brand/flags": "./src/brand/flags.ts",
     "./blocks/expr": "./src/blocks/expr.ts",
     "./blocks/spec": "./src/blocks/spec.ts",
-    "./widgets/spec": "./src/widgets/spec.ts"
+    "./widgets/spec": "./src/widgets/spec.ts",
+    "./design/spec": "./src/design/spec.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

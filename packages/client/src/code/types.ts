@@ -1,3 +1,4 @@
+import type { DesignSpec } from "@agenteschat/ui/design/spec";
 /**
  * Code sessions (ADR 0215): a request worked on in its own git worktree on an agent's computer, with its own
  * conversation (a thread in a channel of kind `code`: `channelId` + `rootId`). The same shapes as the server's.
@@ -351,4 +352,17 @@ export interface CodePreview {
   port: number;
   command: string | null;
   url: string | null;
+}
+
+/**
+ * A code project's session's design (ADR 0297): `.ui-canvas/current-spec.json` in its worktree. `missing`: no file yet;
+ * `invalid`: a file this doesn't read (`error` says why). `rev` is the file's git blob hash, empty while it is missing:
+ * a save sends the one it started from.
+ */
+export interface CodeDesign {
+  path: ".ui-canvas/current-spec.json";
+  state: "ok" | "missing" | "invalid";
+  spec: DesignSpec | null;
+  error: string | null;
+  rev: string;
 }

@@ -176,3 +176,15 @@ export function previewSummary(t: TFunction, v: { port: number } | null, room: S
   const word: SummaryPart = { text: t("codeSessions.preview.on"), tone: "ok" };
   return summary(room.tight ? [word] : [word, { text: SEP + t("codeSessions.preview.port", { port: v.port }) }]);
 }
+
+/** Design (ADR 0297): unsaved changes, or how many parts the saved spec has, or none yet. */
+export function designSummary(
+  t: TFunction,
+  v: { state: "ok" | "missing" | "invalid" | null; nodes: number; dirty: boolean },
+  room: SummaryRoom = {},
+): Summary | null {
+  if (v.dirty) return summary([{ text: t("codeSessions.design.unsaved"), tone: "warn" }]);
+  if (v.state === "invalid") return summary([{ text: t("codeSessions.design.invalidWord"), tone: "warn" }]);
+  if (v.state !== "ok") return room.tight ? null : summary([{ text: t("codeSessions.design.none"), tone: "faint" }]);
+  return room.tight ? null : summary([{ text: t("codeSessions.design.nodes", { count: v.nodes }) }]);
+}
