@@ -1,4 +1,4 @@
-# agentes.chat
+# basketch agents
 
 @AGENTS.md
 
