@@ -45,6 +45,7 @@ import {
   touchLastSeen,
 } from "@agenteschat/engine";
 import type { Auth, SessionUser } from "../auth";
+import type { PreviewProxy, PreviewSocketData } from "../code-preview-proxy";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
 import { allowedOrigins, requestOriginAllowed } from "../routes/app/context";
@@ -118,6 +119,8 @@ export interface RealtimeDeps {
   streams?: StreamSockets;
   /** Live files (ADR 0196): one socket per open spreadsheet, presentation or canvas (`/api/live`). */
   live?: LiveSockets;
+  /** A code session's preview on its own origin (ADR 0296): every request to its hosts, its HMR sockets. */
+  preview?: PreviewProxy | null;
   /** How often an open socket checks its session again, before jitter (`SESSION_RECHECK_MS`; tests go faster). */
   sessionRecheckMs?: number;
   /** Why this process is overloaded now (`watchLoad`), or null: new sockets are turned away with a 503 meanwhile. */
@@ -186,7 +189,13 @@ export interface FrameSocketData {
  * Every socket of the server: browsers (`/api/ws`), runners (`/api/machines/connect`), streams (ADR 0058) and live
  * files (ADR 0196).
  */
-export type SocketData = BrowserSocketData | MachineSocketData | StreamSocketData | FrameSocketData | LiveSocketData;
+export type SocketData =
+  | BrowserSocketData
+  | MachineSocketData
+  | StreamSocketData
+  | FrameSocketData
+  | LiveSocketData
+  | PreviewSocketData;
 
 type BrowserSocket = Bun.ServerWebSocket<BrowserSocketData>;
 type MachineSocket = Bun.ServerWebSocket<MachineSocketData>;
@@ -196,6 +205,8 @@ const isFrames = (ws: Bun.ServerWebSocket<SocketData>): ws is Bun.ServerWebSocke
   ws.data.kind === "browser.frames";
 const isStream = (ws: Bun.ServerWebSocket<SocketData>): ws is StreamSocket =>
   ws.data.kind === "stream.viewer" || ws.data.kind === "stream.data";
+const isPreview = (ws: Bun.ServerWebSocket<SocketData>): ws is Bun.ServerWebSocket<PreviewSocketData> =>
+  ws.data.kind === "preview";
 const isLive = (ws: Bun.ServerWebSocket<SocketData>): ws is Bun.ServerWebSocket<LiveSocketData> =>
   ws.data.kind === "live";
 
@@ -852,6 +863,8 @@ export function createRealtime(deps: RealtimeDeps) {
       server: Bun.Server<SocketData>,
       next: (req: Request) => Response | Promise<Response>,
     ): Response | Promise<Response | undefined> | undefined {
+      // The preview's hosts are never the app's (ADR 0296).
+      if (deps.preview?.owns(req)) return deps.preview.fetch(req, server as unknown as Bun.Server<PreviewSocketData>);
       const path = new URL(req.url).pathname;
       if (path === realtime.path) return realtime.upgrade(req, server);
       if (path === BROWSER_FRAMES_PATH && deps.browserLive) return upgradeFrames(req, server);
@@ -916,6 +929,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.open(socket);
         if (isStream(socket)) return deps.streams?.open(socket);
         if (isLive(socket)) return deps.live?.open(socket);
+        if (isPreview(socket)) return deps.preview?.websocket.open(socket);
         const ws = socket as BrowserSocket;
         if (!(await liveSession(ws))) return;
         browsers.add(ws);
@@ -1014,6 +1028,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.message(socket, raw);
         if (isStream(socket)) return deps.streams?.message(socket, raw);
         if (isLive(socket)) return deps.live?.message(socket, raw);
+        if (isPreview(socket)) return deps.preview?.websocket.message(socket, raw);
         const ws = socket as BrowserSocket;
         const browserFrame = deps.browserLive ? parseBrowserClientFrame(raw) : null;
         // Numbered as it came, before anything awaits: a rate sent after a watch must win over it (`browserRate`).
@@ -1125,6 +1140,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.close(socket, code, reason);
         if (isStream(socket)) return deps.streams?.close(socket, code);
         if (isLive(socket)) return deps.live?.close(socket);
+        if (isPreview(socket)) return deps.preview?.websocket.close(socket);
         const ws = socket as BrowserSocket;
         if (browsers.delete(ws)) {
           const left = (perPerson.get(ws.data.user.id) ?? 1) - 1;

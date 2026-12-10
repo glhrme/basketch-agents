@@ -156,6 +156,12 @@ test("a project's sessions open over the API, and a session's coding CLI is foll
   };
   expect(listed.sessions.map((s) => s.id)).toEqual([session.id]);
 
+  // Its preview (ADR 0296): not before its worktree is ready, and never for whoever doesn't read the session.
+  const preview = await api(owner)(`/code-sessions/${session.id}/preview`, { json: {} });
+  expect(preview.status).toBe(409);
+  expect(((await preview.json()) as { error: { code: string } }).error.code).toBe("code_preview.not_ready");
+  expect((await api(bia)(`/code-sessions/${session.id}/preview`, { json: {} })).status).toBeGreaterThanOrEqual(403);
+
   // Bia isn't in the session's conversation: she follows nothing.
   expect((await api(bia)(`/code-sessions/${session.id}/events`)).status).toBeGreaterThanOrEqual(403);
 

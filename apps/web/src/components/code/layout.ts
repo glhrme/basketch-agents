@@ -36,12 +36,20 @@ export type { PhoneMediaRef, SessionPanel } from "@/components/browser/screen-pa
 
 /**
  * A section of a session's overview: its changes, its computer's screen, the commands its agent runs there, each
- * phone's screen, its files, its terminal.
+ * phone's screen, its files, its terminal; and a code project's session's preview and its CLI live (ADR 0296).
  */
-export type SectionKey = "changes" | "commands" | "files" | "terminal" | "screen:computer" | `screen:phone:${string}`;
+export type SectionKey =
+  | "changes"
+  | "commands"
+  | "files"
+  | "terminal"
+  | "preview"
+  | "cli"
+  | "screen:computer"
+  | `screen:phone:${string}`;
 
 /** What a section shows. */
-export type SectionKind = "changes" | "computer" | "commands" | "phone" | "files" | "terminal";
+export type SectionKind = "changes" | "computer" | "commands" | "phone" | "files" | "terminal" | "preview" | "cli";
 
 const PHONE_PREFIX = "screen:phone:";
 
@@ -56,7 +64,15 @@ export const sectionPhoneId = (key: SectionKey): string | null =>
 export const isScreenSection = (key: SectionKey) => key.startsWith("screen:");
 
 export function sectionKind(key: SectionKey): SectionKind {
-  if (key === "changes" || key === "commands" || key === "files" || key === "terminal") return key;
+  if (
+    key === "changes" ||
+    key === "commands" ||
+    key === "files" ||
+    key === "terminal" ||
+    key === "preview" ||
+    key === "cli"
+  )
+    return key;
   return key === "screen:computer" ? "computer" : "phone";
 }
 
@@ -74,6 +90,9 @@ export const SECTION_DEFAULTS: Readonly<Record<SectionKind, { expanded: boolean;
   phone: { expanded: false, weight: 1.2, min: 180 },
   files: { expanded: false, weight: 1, min: 140 },
   terminal: { expanded: false, weight: 0.8, min: 120 },
+  // A code project's session (ADR 0296): its page live, the largest, and its CLI's calls as they happen.
+  preview: { expanded: true, weight: 2, min: 240 },
+  cli: { expanded: true, weight: 1, min: 140 },
 };
 
 /** A section's header and the hairline over it (px): an open section is at least this plus its body's least. */
@@ -81,6 +100,8 @@ export const SECTION_HEAD = 37;
 
 /** The sections every session has, in their default order. Its phones go after the last screen. */
 const FIXED_SECTIONS: readonly SectionKey[] = ["changes", "screen:computer", "commands", "files", "terminal"];
+/** A code project's session's own (ADR 0296), first: its preview, then its CLI live. */
+const PROJECT_SECTIONS: readonly SectionKey[] = ["preview", "cli"];
 
 /** The phones an arrangement keeps: another session's come back where they were, but not forever. */
 const MAX_PHONES = 24;
@@ -125,7 +146,10 @@ export const DEFAULT_ARRANGEMENT: Arrangement = {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 const isSectionKey = (k: unknown): k is SectionKey =>
-  typeof k === "string" && ((FIXED_SECTIONS as readonly string[]).includes(k) || /^screen:phone:[\w-]{1,64}$/.test(k));
+  typeof k === "string" &&
+  ((FIXED_SECTIONS as readonly string[]).includes(k) ||
+    (PROJECT_SECTIONS as readonly string[]).includes(k) ||
+    /^screen:phone:[\w-]{1,64}$/.test(k));
 
 const pixels = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
@@ -239,11 +263,12 @@ function withPhone(order: readonly SectionKey[], k: SectionKey): SectionKey[] {
  * after the one before it in the default order; this session's phones, in the order they were added, after the last
  * screen.
  */
-function shownOrder(stored: readonly SectionKey[], phones: readonly string[]): SectionKey[] {
-  const here = new Set<SectionKey>([...FIXED_SECTIONS, ...phones.map(phoneSectionKey)]);
+function shownOrder(stored: readonly SectionKey[], phones: readonly string[], project = false): SectionKey[] {
+  const fixed = project ? [...PROJECT_SECTIONS, ...FIXED_SECTIONS] : FIXED_SECTIONS;
+  const here = new Set<SectionKey>([...fixed, ...phones.map(phoneSectionKey)]);
   let order = stored.filter((k) => here.has(k));
   let before: SectionKey | null = null;
-  for (const k of FIXED_SECTIONS) {
+  for (const k of fixed) {
     if (!order.includes(k)) order.splice(before ? order.indexOf(before) + 1 : 0, 0, k);
     before = k;
   }
@@ -305,13 +330,13 @@ export interface PageLayout {
  */
 export function resolveSections(
   arrangement: Arrangement,
-  session: Pick<CodeSession, "devices"> | null | undefined,
+  session: Pick<CodeSession, "devices" | "codeProjectId"> | null | undefined,
   reveals: Partial<Record<SectionKey, boolean>> = {},
   page: PageLayout = {},
 ): Section[] {
   const devices = new Map<string, CodeSessionDevice>();
   for (const d of session?.devices ?? []) if (!devices.has(d.phoneId)) devices.set(d.phoneId, d);
-  return shownOrder(arrangement.order, [...devices.keys()]).map((key) => {
+  return shownOrder(arrangement.order, [...devices.keys()], Boolean(session?.codeProjectId)).map((key) => {
     const kind = sectionKind(key);
     const fallback = SECTION_DEFAULTS[kind];
     const own = arrangement.collapsed[key];

@@ -108,6 +108,8 @@ describe("the arrangement, pure", () => {
       phone: { expanded: false, weight: 1.2, min: 180 },
       files: { expanded: false, weight: 1, min: 140 },
       terminal: { expanded: false, weight: 0.8, min: 120 },
+      preview: { expanded: true, weight: 2, min: 240 },
+      cli: { expanded: true, weight: 1, min: 140 },
     });
     const sections = resolveSections(DEFAULT_ARRANGEMENT, codeSession());
     expect(keysOf(sections)).toEqual(["changes", "screen:computer", "commands", "files", "terminal"]);
@@ -123,6 +125,13 @@ describe("the arrangement, pure", () => {
     const open = { ...DEFAULT_ARRANGEMENT, collapsed: { terminal: false } };
     expect(resolveSections(open, null).at(-1)?.expanded).toBe(false);
     expect(resolveSections(open, null, {}, { terminalOpen: true }).at(-1)?.expanded).toBe(true);
+  });
+
+  test("a code project's session leads with its Preview and Live work, open; any other session has neither", () => {
+    const sections = resolveSections(DEFAULT_ARRANGEMENT, codeSession({ codeProjectId: "project-1" }));
+    expect(keysOf(sections)).toEqual(["preview", "cli", "changes", "screen:computer", "commands", "files", "terminal"]);
+    expect(sections.slice(0, 2).map((s) => s.expanded)).toEqual([true, true]);
+    expect(keysOf(resolveSections(DEFAULT_ARRANGEMENT, codeSession({ codeProjectId: null })))).not.toContain("preview");
   });
 
   test("the stored order stays; a section it lacks goes after the one before it; new phones after the last screen", () => {

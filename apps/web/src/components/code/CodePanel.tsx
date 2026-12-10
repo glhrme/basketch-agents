@@ -1,4 +1,5 @@
 import {
+  type CodePreview,
   type CodeSession,
   type PhoneDevice,
   useAddCodeSessionDevice,
@@ -39,6 +40,7 @@ import { useToast } from "@/lib/toast";
 import { CommandsPane, useCommandsLine } from "./CodeCommands";
 import { FilesPane } from "./CodeFiles";
 import { type GitOpened, GitPane } from "./CodeGit";
+import { CliPane, cardText, PreviewPane, runningTurn, stepCount, useCliFeed } from "./CodeLive";
 import { ComputerScreenBody, PhoneScreenBody } from "./CodeScreen";
 import { CodeSection, type SectionAction, type SectionDrag, type SectionSlots } from "./CodeSection";
 import { CodeHorizon } from "./CodeSky";
@@ -55,10 +57,12 @@ import {
 import { useCodeKey } from "./shortcuts";
 import {
   changesSummary,
+  cliSummary,
   commandsSummary,
   computerSummary,
   filesSummary,
   phoneSummary,
+  previewSummary,
   type Summary,
   terminalSummary,
 } from "./summaries";
@@ -220,6 +224,12 @@ export function CodeOverview({
   const terminalName = terminalN ? t("codeSessions.tabs.terminalN", { n: terminalN }) : null;
   // The command running now, and how many ran: the Commands header's line, open or folded.
   const commands = useCommandsLine(session, org.id);
+  // A code project's session (ADR 0296): its CLI live, and its dev server once this person started it here.
+  const project = Boolean(session.codeProjectId);
+  const feed = useCliFeed(org.id, session.id, project);
+  const turn = runningTurn(feed);
+  const lastCard = turn?.items.findLast((i) => i.kind === "tool");
+  const [preview, setPreview] = useState<CodePreview | null>(null);
 
   const titleOf = (s: Section): string => {
     switch (s.kind) {
@@ -235,6 +245,10 @@ export function CodeOverview({
         return t("codeSessions.files.label");
       case "terminal":
         return t("codeTerminal.label");
+      case "preview":
+        return t("codeSessions.preview.title");
+      case "cli":
+        return t("codeSessions.cli.title");
     }
   };
   // Its line in the header: folded, always; open, unless the panel is narrow (an open computer has its live line).
@@ -266,6 +280,18 @@ export function CodeOverview({
         return filesSummary(t, fileCount, i18n.language);
       case "terminal":
         return terminalSummary(t, { open: tabs.terminalOpen, name: terminalName }, room);
+      case "preview":
+        return previewSummary(t, preview?.state === "running" ? preview : null, room);
+      case "cli":
+        return cliSummary(
+          t,
+          {
+            working: turn !== null,
+            now: lastCard?.kind === "tool" ? cardText(t, lastCard.card) : null,
+            steps: stepCount(feed),
+          },
+          room,
+        );
     }
   };
 
@@ -508,6 +534,27 @@ export function CodeOverview({
         ) : (
           <p className="code-empty">{t("codeSessions.panel.notReady")}</p>
         );
+      case "preview":
+        return session.worktree.state === "ready" ? (
+          <PreviewPane
+            orgId={org.id}
+            sessionId={session.id}
+            agentName={agent?.name ?? ""}
+            acts={acts}
+            preview={preview}
+            onPreview={setPreview}
+            onShowScreen={() => {
+              const screen = sections.find((x) => x.kind === "computer");
+              if (!screen) return;
+              layout.setExpanded(screen.key, true);
+              layout.reveal(screen.key);
+            }}
+          />
+        ) : (
+          <p className="code-empty">{t("codeSessions.panel.notReady")}</p>
+        );
+      case "cli":
+        return <CliPane feed={feed} agentName={agent?.name ?? ""} />;
     }
   };
 
@@ -560,7 +607,9 @@ export function CodeOverview({
               live={s.kind === "computer" && s.expanded && agent !== null && !elsewhere}
               described={s.kind === "computer" ? agent !== null && !elsewhere : phoneOf(s) !== null}
               actions={actionsOf(s, i)}
-              stayMounted={s.kind === "terminal" && tabs.terminalOpen}
+              stayMounted={
+                (s.kind === "terminal" && tabs.terminalOpen) || (s.kind === "preview" && preview?.state === "running")
+              }
               draggable={!stacked}
               dragging={drag?.key === s.key}
               dropBefore={dropOn === s.key}

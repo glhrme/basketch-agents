@@ -560,6 +560,9 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
     "proxy.set",
     // Whether the workspace uses only lent internet: the guard's file and the loopback proxy are root's.
     "egress.only",
+    // A code session's preview dials the dev server's port on loopback through a data socket, like the lent internet
+    // (ADR 0296); its start and stop are the agent's, run as its own user.
+    "preview.dial",
   ]);
   const install = { op: "cli.install", action: "start", tool: "claude" } as unknown as MachineRequest;
   const installer = { ...ctx, cliInstall: () => ({ install: { tool: "claude" as const, state: "running" as const } }) };

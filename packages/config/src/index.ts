@@ -147,6 +147,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   ) {
     throw new ConfigError(["WEB_PUSH_VAPID_PUBLIC_KEY isn't the public half of WEB_PUSH_VAPID_PRIVATE_KEY"]);
   }
+  // ADR 0296: the preview runs pages an agent wrote; on the app's own origin they would hold its session.
+  if (config.CODE_PREVIEW_ORIGIN) {
+    const preview = config.CODE_PREVIEW_ORIGIN.replace("://*.", "://x.");
+    const app = [config.PUBLIC_URL, ...(config.EXTRA_TRUSTED_ORIGINS ?? [])].map((o) => new URL(o).origin);
+    if (app.includes(new URL(preview).origin) && !config.CODE_PREVIEW_ORIGIN.includes("://*.")) {
+      throw new ConfigError(["CODE_PREVIEW_ORIGIN must be another origin than the app's (another host or port)"]);
+    }
+  }
   const site = new URL(config.PUBLIC_URL);
   if (OFFICIAL_HOSTS.has(site.hostname)) {
     config.TERMS_URL ??= `${site.origin}/terms`;

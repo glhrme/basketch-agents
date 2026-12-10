@@ -7,6 +7,7 @@ import type {
   CodeFiles,
   CodeGit,
   CodeGitLog,
+  CodePreview,
   CodeSession,
   CodeSessionLink,
   CodeStartOptions,
@@ -79,6 +80,13 @@ export interface CodeApi {
   reopenConversation(orgId: string, sessionId: string, rootId: string): Promise<void>;
   /** A session's card in the conversation it was opened from, by its milestone notice there (ADR 0215 §19). */
   link(orgId: string, messageId: string): Promise<CodeSessionLink>;
+  /**
+   * A code project's session's preview (ADR 0296): its dev server started unless it runs (up to three minutes), and
+   * its page with a fresh ticket. 409 `code_preview.*` says why not.
+   */
+  startPreview(orgId: string, sessionId: string): Promise<CodePreview>;
+  /** Stops its dev server. */
+  stopPreview(orgId: string, sessionId: string): Promise<CodePreview>;
 }
 
 export function createCodeApi(request: Requester): CodeApi {
@@ -123,5 +131,7 @@ export function createCodeApi(request: Requester): CodeApi {
     reopenConversation: (orgId, sessionId, rootId) =>
       request<void>(`${one(orgId, sessionId)}/conversations/${enc(rootId)}/open`, { json: {} }),
     link: (orgId, messageId) => request<CodeSessionLink>(`${org(orgId)}/code-sessions/links/${enc(messageId)}`),
+    startPreview: (orgId, sessionId) => request<CodePreview>(`${one(orgId, sessionId)}/preview`, { json: {} }),
+    stopPreview: (orgId, sessionId) => request<CodePreview>(`${one(orgId, sessionId)}/preview`, { method: "DELETE" }),
   };
 }

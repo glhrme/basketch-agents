@@ -12461,6 +12461,32 @@
       "failed": "失败",
       "count_other": "{{count}} 条命令"
     },
+    "cli": {
+      "title": "实时工作",
+      "label": "{{name}} 的实时工作",
+      "empty": "{{name}} 在此会话中读取、编辑和运行的内容会在这里逐步显示。",
+      "turn": "第 {{n}} 轮",
+      "failed": "这一轮失败了",
+      "stopped": "这一轮已停止",
+      "working": "工作中",
+      "steps_other": "{{count}} 个步骤"
+    },
+    "preview": {
+      "title": "预览",
+      "intro": "在 {{name}} 的电脑上启动项目的开发服务器，即可在这里查看应用。它会随着智能体的编辑而更新。",
+      "start": "开始预览",
+      "starting": "正在启动开发服务器",
+      "frame": "会话应用的预览",
+      "reload": "重新加载",
+      "openTab": "在新标签页中打开",
+      "stop": "停止开发服务器",
+      "elsewhere": "开发服务器运行在 {{name}} 电脑的 {{port}} 端口。此服务器在智能体的屏幕上显示预览。",
+      "showScreen": "显示屏幕",
+      "retry": "重试",
+      "on": "已开启",
+      "off": "已关闭",
+      "port": "端口 {{port}}"
+    },
     "gitTab": {
       "openFile": "打开文件",
       "label": "Git",
@@ -16942,6 +16968,11 @@
       "deviceGone": "这部手机已不在工作区中。",
       "terminalNotYours": "只有打开这个终端的人、打开会话的人或管理员可以关闭它。",
       "terminalGone": "这个终端已经关闭。",
+      "previewNotProject": "只有代码项目的会话才有预览。",
+      "previewMoved": "智能体现在在另一台电脑上工作，所以此会话的预览已不在那里。",
+      "previewFailed": "开发服务器没有启动。请检查项目的 dev 脚本，然后重试。",
+      "previewBusy": "电脑上的另一个程序正在使用项目的端口。请停止它，或更改项目的端口。",
+      "previewPaused": "电脑已暂停。",
       "tooManyConversations": "此会话的对话数已达上限。",
       "mainConversation": "主对话会随会话一起关闭。",
       "conversationWorking": "智能体仍在这个对话中工作。请先停止它，再关闭对话。"

@@ -13907,6 +13907,53 @@ export const en = {
       count_one: "{{count}} command",
       count_other: "{{count}} commands",
     },
+    /**
+     * The overview's Live work, in a code project's session (ADR 0296): the coding CLI's steps as it takes them, a block
+     * per turn, read from the session's live events.
+     */
+    cli: {
+      title: "Live work",
+      /** The list's name for assistive technology: `name` is the agent's. */
+      label: "{{name}}'s work, live",
+      empty: "What {{name}} reads, edits and runs in this session shows up here, step by step.",
+      /** A turn's block: `n` is its place among the turns kept here. */
+      turn: "Turn {{n}}",
+      /** Under a turn that ended badly. */
+      failed: "This turn failed",
+      stopped: "This turn was stopped",
+      /** The folded section's line while the agent works: what it does now follows. */
+      working: "working",
+      /** The folded section's line once idle: how many steps the kept turns took. */
+      steps_one: "{{count}} step",
+      steps_other: "{{count}} steps",
+    },
+    /**
+     * The overview's Preview, in a code project's session (ADR 0296): the project's dev server on the agent's computer,
+     * run from the session's worktree, shown in a frame that updates as the agent edits.
+     */
+    preview: {
+      title: "Preview",
+      /** Before it starts: `name` is the agent's. */
+      intro:
+        "Start the project's dev server on {{name}}'s computer to see the app here. It updates as the agent edits it.",
+      start: "Start preview",
+      starting: "Starting the dev server",
+      /** The frame's name for assistive technology. */
+      frame: "Preview of the session's app",
+      reload: "Reload",
+      openTab: "Open in a new tab",
+      stop: "Stop the dev server",
+      /** Started on a server that shows no previews here: `port` is the dev server's, `name` the agent's. */
+      elsewhere:
+        "The dev server runs on port {{port}} of {{name}}'s computer. This server shows previews on the agent's screen.",
+      showScreen: "Show the screen",
+      retry: "Try again",
+      /** The folded section's line. */
+      on: "on",
+      off: "off",
+      /** After the state word: the dev server's port. */
+      port: "port {{port}}",
+    },
     /** The panel's Git tab: the branch, what isn't committed, its commits, each diff in place. */
     gitTab: {
       /** On a file's diff: opens the file itself, to edit it. */
@@ -18505,6 +18552,12 @@ export const en = {
       terminalNotYours:
         "Only whoever opened this terminal, whoever opened the session or an administrator can close it.",
       terminalGone: "This terminal is already closed.",
+      /** The preview of a code project's session (ADR 0296). */
+      previewNotProject: "Only a code project's session has a preview.",
+      previewMoved: "The agent works on another computer now, so this session's preview isn't there anymore.",
+      previewFailed: "The dev server didn't start. Check the project's dev script, then try again.",
+      previewBusy: "Another program uses the project's port on the computer. Stop it, or change the project's port.",
+      previewPaused: "The computer is paused.",
       /** Opening one more conversation in a session that has as many as it may (ADR 0215 §16). */
       tooManyConversations: "This session already has as many conversations as it takes.",
       /** Closing the session's main conversation (ADR 0215 §16). */

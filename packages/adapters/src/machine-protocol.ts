@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 108;
+export const MACHINE_PROTOCOL_VERSION = 109;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1017,6 +1017,40 @@ export const TERMINAL_GROUP_PROTOCOL = 107;
 export const BROWSER_PICTURE_PROTOCOL = 108;
 /** `browser.picture`: its width, its JPEG quality, and the most bytes it takes (a larger one isn't sent). */
 export const BROWSER_PICTURE = { width: 640, quality: 50, maxBytes: 64 * 1024 } as const;
+/**
+ * From this protocol on (ADR 0296): a code project's dev server, for its session's preview. `preview.start` starts it
+ * in a session's worktree on the project's port, as the agent, unless it already serves that worktree there (the
+ * runner picks the command from the folder's `package.json`, installing its packages first when they are missing);
+ * `preview.stop` stops it; `preview.dial` opens one TCP connection to it on this computer's loopback and carries its
+ * bytes on the data socket `streamId`, as `egress.dial` does. Only ports in `DEV_PREVIEW.ports` are reached. The
+ * server asks no computer below it.
+ */
+export const DEV_PREVIEW_PROTOCOL = 109;
+/** What the dev server of a preview may use and how long the runner waits on it. */
+export const DEV_PREVIEW = {
+  /** The ports of code projects (ADR 0294 §6), the only ones `preview.dial` reaches. */
+  ports: [5173, 5999] as const,
+  /** How long `preview.start` waits for the port to answer (an install included). */
+  startMs: 180_000,
+  /** The end of its log `preview.start` answers when the server exited before it answered. */
+  logTail: 4_000,
+  /** How long `preview.dial` waits to reach the port. */
+  connectMs: 5_000,
+  /** Connections to one computer's previews at once. */
+  open: 128,
+} as const;
+/** A port `preview.start` and `preview.dial` take: a code project's (`DEV_PREVIEW.ports`). */
+export const isPreviewPort = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= DEV_PREVIEW.ports[0] && (v as number) <= DEV_PREVIEW.ports[1];
+/** How a preview's dev server stands: answering on its port (`started`: just now), or not running. */
+export interface PreviewState {
+  state: "running" | "stopped";
+  port: number;
+  started?: boolean;
+  /** The command it runs (`npm run dev -- --port 5173`), when this runner started it. */
+  command?: string;
+}
+
 /** Most servers a computer reports, most Vault keys one server takes, and most tools reported or hidden per server. */
 export const LOCAL_MCP_LIMITS = { servers: 40, keys: 10, needs: 20, tools: 200 } as const;
 /** A server's name as `claude mcp add` takes it, and a variable's name. */
@@ -4126,6 +4160,12 @@ export type MachineRequest = (
   | { op: "report.collect" }
   /** `EGRESS_SHARE_PROTOCOL`: one connection to `host`:`port`, its bytes on the data socket `streamId`. */
   | { op: "egress.dial"; streamId: string; host: string; port: number }
+  /** `DEV_PREVIEW_PROTOCOL`: the dev server of the worktree `cwd` (relative to the agent's folder) on `port`. */
+  | { op: "preview.start"; cwd: string; port: number }
+  /** `DEV_PREVIEW_PROTOCOL`: stops the dev server this runner started on `port`. */
+  | { op: "preview.stop"; port: number }
+  /** `DEV_PREVIEW_PROTOCOL`: one connection to the dev server on this computer's `port`, its bytes on `streamId`. */
+  | { op: "preview.dial"; streamId: string; port: number }
   /** `EGRESS_PROXY_PROTOCOL`: this computer now borrows a person's internet (`on`) or no longer does. */
   | { op: "egress.proxy"; on: boolean }
   /** `CUSTOM_PROXY_PROTOCOL`: the proxy its agents use now (`url`, user and password included), or none. */
@@ -4228,6 +4268,9 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "egress.proxy",
   "proxy.set",
   "egress.only",
+  "preview.start",
+  "preview.stop",
+  "preview.dial",
 ];
 
 /** What each op answers with `ok: true`. */
@@ -4428,6 +4471,9 @@ export interface MachineReplies {
   "egress.proxy": { on: boolean };
   "proxy.set": { on: boolean };
   "egress.only": { on: boolean };
+  "preview.start": PreviewState;
+  "preview.stop": PreviewState;
+  "preview.dial": { connected: true };
 }
 
 /** An element numbered on a `browser.capture` image: its ref and box (CSS pixels). */
@@ -4523,6 +4569,13 @@ export type MachineErrorCode =
   | "phone_not_ready"
   /** A tool the op needs isn't on the computer and couldn't be fetched (adb, Maestro, scrcpy, Xcode); the message says which. */
   | "tool_missing"
+  /**
+   * `DEV_PREVIEW_PROTOCOL`: the preview's dev server didn't start (no `dev` script, its install or itself exited, or
+   * its port didn't answer in `DEV_PREVIEW.startMs`); the message says why, with the end of its log.
+   */
+  | "preview_failed"
+  /** `DEV_PREVIEW_PROTOCOL`: another program than the one this runner started answers on the preview's port. */
+  | "preview_busy"
   | "bad_request"
   | "internal";
 

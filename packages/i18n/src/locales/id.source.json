@@ -31406,6 +31406,75 @@
       "other": "{{count}} commands"
     }
   },
+  "codeSessions.cli.title": {
+    "value": "Live work"
+  },
+  "codeSessions.cli.label": {
+    "value": "{{name}}'s work, live"
+  },
+  "codeSessions.cli.empty": {
+    "value": "What {{name}} reads, edits and runs in this session shows up here, step by step."
+  },
+  "codeSessions.cli.turn": {
+    "value": "Turn {{n}}"
+  },
+  "codeSessions.cli.failed": {
+    "value": "This turn failed"
+  },
+  "codeSessions.cli.stopped": {
+    "value": "This turn was stopped"
+  },
+  "codeSessions.cli.working": {
+    "value": "working"
+  },
+  "codeSessions.cli.steps": {
+    "value": {
+      "one": "{{count}} step",
+      "other": "{{count}} steps"
+    }
+  },
+  "codeSessions.preview.title": {
+    "value": "Preview"
+  },
+  "codeSessions.preview.intro": {
+    "value": "Start the project's dev server on {{name}}'s computer to see the app here. It updates as the agent edits it."
+  },
+  "codeSessions.preview.start": {
+    "value": "Start preview"
+  },
+  "codeSessions.preview.starting": {
+    "value": "Starting the dev server"
+  },
+  "codeSessions.preview.frame": {
+    "value": "Preview of the session's app"
+  },
+  "codeSessions.preview.reload": {
+    "value": "Reload"
+  },
+  "codeSessions.preview.openTab": {
+    "value": "Open in a new tab"
+  },
+  "codeSessions.preview.stop": {
+    "value": "Stop the dev server"
+  },
+  "codeSessions.preview.elsewhere": {
+    "value": "The dev server runs on port {{port}} of {{name}}'s computer. This server shows previews on the agent's screen."
+  },
+  "codeSessions.preview.showScreen": {
+    "value": "Show the screen"
+  },
+  "codeSessions.preview.retry": {
+    "value": "Try again"
+  },
+  "codeSessions.preview.on": {
+    "value": "on"
+  },
+  "codeSessions.preview.off": {
+    "value": "off"
+  },
+  "codeSessions.preview.port": {
+    "value": "port {{port}}"
+  },
   "codeSessions.gitTab.openFile": {
     "value": "Open the file"
   },
@@ -42991,6 +43060,21 @@
   },
   "errors.codeSession.terminalGone": {
     "value": "This terminal is already closed."
+  },
+  "errors.codeSession.previewNotProject": {
+    "value": "Only a code project's session has a preview."
+  },
+  "errors.codeSession.previewMoved": {
+    "value": "The agent works on another computer now, so this session's preview isn't there anymore."
+  },
+  "errors.codeSession.previewFailed": {
+    "value": "The dev server didn't start. Check the project's dev script, then try again."
+  },
+  "errors.codeSession.previewBusy": {
+    "value": "Another program uses the project's port on the computer. Stop it, or change the project's port."
+  },
+  "errors.codeSession.previewPaused": {
+    "value": "The computer is paused."
   },
   "errors.codeSession.tooManyConversations": {
     "value": "This session already has as many conversations as it takes."

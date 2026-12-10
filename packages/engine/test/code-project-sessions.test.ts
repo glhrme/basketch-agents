@@ -235,6 +235,43 @@ describe("a session on a project", () => {
 });
 
 describe("followed live as stream-json", () => {
+  test("the CLI's own calls carry their line, in the worktree's paths, and what they came to (ADR 0296)", () => {
+    const run = runStream("r1", "s1", ".worktrees/c-1");
+    const started = streamJsonOf(run, {
+      type: "tool_started",
+      id: "e1",
+      name: "Edit",
+      input: { file_path: ".worktrees/c-1/src/App.tsx", old_string: "a", new_string: "a\nb" },
+    });
+    expect(started).toMatchObject({
+      message: { content: [{ type: "tool_use", cli: { verb: "edit", target: "src/App.tsx" } }] },
+    });
+    const ended = streamJsonOf(run, {
+      type: "tool_call",
+      id: "e1",
+      name: "Edit",
+      input: {},
+      executed: { content: "The file was updated" },
+    });
+    expect(ended).toMatchObject({
+      message: { content: [{ type: "tool_result", is_error: false, cli: { verb: "edit", meta: { added: 1 } } }] },
+    });
+    streamJsonOf(run, { type: "tool_started", id: "b1", name: "Bash", input: { command: "npm run build" } });
+    const failed = streamJsonOf(run, {
+      type: "tool_call",
+      id: "b1",
+      name: "Bash",
+      input: { command: "npm run build" },
+      executed: { content: "Exit code 1\nerror TS2339", isError: true },
+    });
+    expect(failed).toMatchObject({
+      message: { content: [{ type: "tool_result", is_error: true, cli: { verb: "run", target: "npm run build" } }] },
+    });
+    // The workspace's own tools have no line: nothing of their input goes out.
+    const ours = streamJsonOf(run, { type: "tool_started", id: "t9", name: "search_messages", input: { q: "x" } });
+    expect(JSON.stringify(ours)).not.toContain("cli");
+  });
+
   test("a run's brain events as Claude Code's lines; ours by name only", () => {
     const run = runStream("r1", "s1");
     expect(streamJsonOf(run, { type: "text_delta", text: "Hi" })).toEqual({

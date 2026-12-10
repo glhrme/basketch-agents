@@ -13841,6 +13841,35 @@
       "count_many": "{{count}} poleceń",
       "count_other": "{{count}} polecenia"
     },
+    "cli": {
+      "title": "Praca na żywo",
+      "label": "Praca {{name}} na żywo",
+      "empty": "To, co {{name}} czyta, edytuje i uruchamia w tej sesji, pojawia się tutaj krok po kroku.",
+      "turn": "Tura {{n}}",
+      "failed": "Ta tura się nie powiodła",
+      "stopped": "Ta tura została zatrzymana",
+      "working": "pracuje",
+      "steps_one": "{{count}} krok",
+      "steps_few": "{{count}} kroki",
+      "steps_many": "{{count}} kroków",
+      "steps_other": "{{count}} kroku"
+    },
+    "preview": {
+      "title": "Podgląd",
+      "intro": "Uruchom serwer deweloperski projektu na komputerze {{name}}, aby zobaczyć tu aplikację. Aktualizuje się, gdy agent ją edytuje.",
+      "start": "Uruchom podgląd",
+      "starting": "Uruchamianie serwera deweloperskiego",
+      "frame": "Podgląd aplikacji sesji",
+      "reload": "Odśwież",
+      "openTab": "Otwórz w nowej karcie",
+      "stop": "Zatrzymaj serwer deweloperski",
+      "elsewhere": "Serwer deweloperski działa na porcie {{port}} komputera {{name}}. Ten serwer pokazuje podglądy na ekranie agenta.",
+      "showScreen": "Pokaż ekran",
+      "retry": "Spróbuj ponownie",
+      "on": "włączony",
+      "off": "wyłączony",
+      "port": "na porcie {{port}}"
+    },
     "gitTab": {
       "openFile": "Otwórz plik",
       "label": "Git",
@@ -18720,6 +18749,11 @@
       "deviceGone": "Tego telefonu nie ma już w przestrzeni roboczej.",
       "terminalNotYours": "Ten terminal może zamknąć tylko osoba, która go otworzyła, osoba, która otworzyła sesję, albo administrator.",
       "terminalGone": "Ten terminal jest już zamknięty.",
+      "previewNotProject": "Podgląd ma tylko sesja projektu kodu.",
+      "previewMoved": "Agent pracuje teraz na innym komputerze, więc podglądu tej sesji już tam nie ma.",
+      "previewFailed": "Serwer deweloperski się nie uruchomił. Sprawdź skrypt dev projektu i spróbuj ponownie.",
+      "previewBusy": "Inny program używa portu projektu na komputerze. Zatrzymaj go albo zmień port projektu.",
+      "previewPaused": "Komputer jest wstrzymany.",
       "tooManyConversations": "Ta sesja ma już maksymalną liczbę rozmów.",
       "mainConversation": "Główna rozmowa zamyka się razem z sesją.",
       "conversationWorking": "Agent wciąż pracuje w tej rozmowie. Najpierw go zatrzymaj, aby ją zamknąć."

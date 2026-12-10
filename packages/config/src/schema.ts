@@ -141,6 +141,20 @@ export const envVars = {
     section: "Server",
     example: "http://192.168.0.10:3000,https://agentes.tail1234.ts.net",
   },
+  CODE_PREVIEW_ORIGIN: {
+    schema: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim().replace(/\/+$/, "") || undefined)
+      .refine(
+        (value) => value === undefined || isOrigin(value.replace("://*.", "://x.")),
+        "must be an http or https origin such as https://preview.chat.example.com or https://*.preview.chat.example.com, with no path",
+      ),
+    description:
+      "Where a code project's session shows its dev server live (ADR 0296): an origin of its own, never `PUBLIC_URL`'s, on the same site (another host or port of the same domain, so its cookie is first-party in the app's frame). `https://*.preview.chat.example.com` gives each session a host of its own (a wildcard DNS name and certificate); one host (`https://preview.chat.example.com`, or `http://localhost:3001` for a server on this computer) shows the session opened last in each browser. It must reach this server, which answers on every host it is named for. Unset (default): the preview's dev server still starts, and the agent's own screen shows it.",
+    section: "Server",
+    example: "https://*.preview.chat.example.com",
+  },
   LANDING_URL: {
     schema: z.url().optional(),
     description:

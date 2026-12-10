@@ -155,3 +155,24 @@ export function screenAlt(t: TFunction, name: string, state: string, step?: stri
   // Two sentences side by side as each language joins them (no space in Japanese and Chinese).
   return step ? t("common.joinSentences", { a: line, b: t("codeSessions.screen.altStep", { step }) }) : line;
 }
+
+/** Live work (ADR 0296): what the agent does now while a turn runs; once idle, how many steps the kept turns took. */
+export function cliSummary(
+  t: TFunction,
+  v: { now: string | null; working: boolean; steps: number },
+  room: SummaryRoom = {},
+): Summary | null {
+  if (v.working) {
+    const word: SummaryPart = { text: t("codeSessions.cli.working"), tone: "ok" };
+    return summary(room.tight || !v.now ? [word] : [word, { text: SEP + v.now }]);
+  }
+  if (room.tight || v.steps === 0) return null;
+  return summary([{ text: t("codeSessions.cli.steps", { count: v.steps }) }]);
+}
+
+/** Preview (ADR 0296): whether the dev server runs, and on which port. */
+export function previewSummary(t: TFunction, v: { port: number } | null, room: SummaryRoom = {}): Summary | null {
+  if (!v) return room.tight ? null : summary([{ text: t("codeSessions.preview.off"), tone: "faint" }]);
+  const word: SummaryPart = { text: t("codeSessions.preview.on"), tone: "ok" };
+  return summary(room.tight ? [word] : [word, { text: SEP + t("codeSessions.preview.port", { port: v.port }) }]);
+}

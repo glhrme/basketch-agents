@@ -373,3 +373,17 @@ export const useKeepCodeSuggestionHere = (orgId: string) => {
     onError: (_error, d) => cacheCodeSuggestion(qc, orgId, d.channelId, d.messageId, d.suggestion),
   });
 };
+
+/**
+ * A code project's session's preview (ADR 0296): Start (or Reload, which asks again for a fresh ticket) and Stop. The
+ * answer is the preview as it is now; the page keeps the last one.
+ */
+export const useStartCodePreview = (orgId: string, sessionId: string) => {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.code.startPreview(orgId, sessionId) });
+};
+
+export const useStopCodePreview = (orgId: string, sessionId: string) => {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.code.stopPreview(orgId, sessionId) });
+};

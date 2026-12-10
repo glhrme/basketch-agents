@@ -441,8 +441,9 @@ export function createApp(options: AppOptions) {
   // and the bot check, and the support chat's page where this server has one.
   const httpsPublicUrl = options.services?.config.PUBLIC_URL?.startsWith("https:") ?? false;
   const supportChat = options.services && supportChatOf(options.services.config);
-  // `frame-src` is APP_CSP's last directive.
-  const csp = supportChat ? `${APP_CSP} ${supportChat.url}` : APP_CSP;
+  // `frame-src` is APP_CSP's last directive. A code session's preview is framed from its own origin (ADR 0296).
+  const previewOrigin = options.services?.config.CODE_PREVIEW_ORIGIN;
+  const csp = [APP_CSP, supportChat?.url, previewOrigin].filter(Boolean).join(" ");
   app.use("*", async (c, next) => {
     await next();
     const h = c.res.headers;

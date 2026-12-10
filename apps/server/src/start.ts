@@ -122,6 +122,7 @@ import { createApp } from "./app";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
+import { createPreviewProxy } from "./code-preview-proxy";
 import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
@@ -789,6 +790,7 @@ async function boot(
     overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
+    preview: createPreviewProxy({ db: database.db, config, tunnels: engine.previewTunnels }),
     onTyping: engine.warmWhileTyping,
     onIntent: engine.noteWakeIntent,
   });

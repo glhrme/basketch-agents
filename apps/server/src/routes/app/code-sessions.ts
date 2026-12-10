@@ -1,3 +1,4 @@
+import type { MachineCaller } from "@agenteschat/engine";
 import {
   addCodeSessionDevice,
   archiveCodeSession,
@@ -34,6 +35,8 @@ import {
   retryCodeSession,
   saveCodeSessionFile,
   setCodeConversationClosed,
+  startCodePreview,
+  stopCodePreview,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
@@ -222,6 +225,19 @@ const TerminalParams = SessionParams.extend({
     .openapi({ description: "The terminal's `id`, as the session's list gives it." }),
 });
 
+/** A code project's session's dev server and the page that shows it (ADR 0296). */
+const CodePreview = z
+  .object({
+    state: z.enum(["running", "stopped"]),
+    port: z.number().int().openapi({ description: "The project's dev server port on the agent's computer." }),
+    command: z.string().nullable().openapi({ description: "What the computer runs, when it started it." }),
+    url: z.string().nullable().openapi({
+      description:
+        "The preview's page on its own origin, with a ticket for an hour; null where the server has no `CODE_PREVIEW_ORIGIN` (the agent's screen shows it) or while it is stopped.",
+    }),
+  })
+  .openapi("CodePreview");
+
 /** A session's terminals on its computer and the caps they count against (ADR 0215 §4). */
 const CodeTerminals = z
   .object({
@@ -381,6 +397,12 @@ const CodeFile = z
  * and take out their phones (§18), list and close their terminals (§4), read git in their worktree, and read the
  * session a milestone notice in another conversation names (§11).
  */
+/** No computers on this server (tests, a worker): every computer reads offline. */
+const unreachableHub: Pick<MachineCaller, "call" | "status"> = {
+  status: async () => null,
+  call: (() => Promise.reject(new Error("No computers here"))) as MachineCaller["call"],
+};
+
 export function codeSessionRoutes(deps: AppDeps) {
   const { db, adapters } = deps;
   const app = createAppRouter(deps);
@@ -904,6 +926,49 @@ export function codeSessionRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, sessionId, phoneId } = c.req.valid("param");
       return c.json(await removeCodeSessionDevice(sessions(), c.get("user").id, orgId, sessionId, phoneId), 200);
+    },
+  );
+
+  // ADR 0296: the session's preview, on its own origin.
+  const previews = () => ({
+    db,
+    hub: deps.extras?.sandbox?.machines?.hub ?? unreachableHub,
+    secret: deps.config.AGENTES_SECRET,
+    origin: deps.config.CODE_PREVIEW_ORIGIN ?? null,
+  });
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/preview",
+      tags,
+      security,
+      summary: "Starts the session's dev server, unless it runs, and answers the page that shows it (ADR 0296)",
+      description:
+        "A code project's session (409 `code_preview.not_project`), for a reader who may drive its agent's computer: the computer runs the worktree's own `dev` script on the project's port as the agent (its packages installed first when they are missing) and answers once the port does, up to three minutes. Another session of the project that had the port gives it up. 409 `code_preview.failed` (with why and the end of its log), `code_preview.busy` (another program holds the port), `code_preview.commands_off`, `code_preview.not_ready`, `code_preview.moved`, `code_preview.offline`, `code_preview.runner_outdated`. Asked again, it answers a fresh ticket.",
+      request: { params: SessionParams },
+      responses: { 200: json(CodePreview), ...errors },
+    }),
+    async (c) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      return c.json(await startCodePreview(previews(), c.get("user").id, orgId, sessionId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/preview",
+      tags,
+      security,
+      summary: "Stops the session's dev server, when its computer started one (ADR 0296)",
+      description: "Who may start it. Idempotent: a stopped one stays stopped.",
+      request: { params: SessionParams },
+      responses: { 200: json(CodePreview), ...errors },
+    }),
+    async (c) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      return c.json(await stopCodePreview(previews(), c.get("user").id, orgId, sessionId), 200);
     },
   );
 
