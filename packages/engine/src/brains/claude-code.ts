@@ -58,6 +58,7 @@ import {
   type BrainAccount,
   type BrainEvent,
   type BrainIO,
+  type BrainSession,
   type BrainTurn,
   type SteerMessage,
   type SteerReply,
@@ -558,6 +559,18 @@ function heldPermissions(permissions: BrainTurnRequest["permissions"], protocol:
   return { permissions: held, locked, ownMcp: mode === "work" || (locked && protocol >= FILES_TURN_PROTOCOL) };
 }
 
+/**
+ * A project's session (ADR 0295): its allowed commands join a work turn's own rules, never a plan's or a locked one's
+ * (those allow nothing of the kind). The runner keeps only the safe ones.
+ */
+export function withSessionAllow(
+  permissions: BrainTurnRequest["permissions"],
+  session: Pick<BrainSession, "allow">,
+): BrainTurnRequest["permissions"] {
+  if (!session.allow?.length || (permissions?.mode && permissions.mode !== "work")) return permissions;
+  return { ...permissions, allow: [...new Set([...(permissions?.allow ?? []), ...session.allow])] };
+}
+
 export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
   return {
     kind: "claude_code",
@@ -573,7 +586,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
         // Locked down as its turn is (ADR 0137 §4), the same launch, so the turn takes this process. Every runner that
         // warms (`BRAIN_WARM_PROTOCOL`) locks the CLI down.
         const held = heldPermissions(askingPermissions(asked, true), status.protocol);
-        const { permissions } = held;
+        const permissions = withSessionAllow(held.permissions, session);
         const own: Pick<BrainTurnRequest, "personalMcp" | "localMcp"> | null = !held.ownMcp
           ? {}
           : ((await deps.ownMcp?.(turn, agent, true)) ?? (deps.ownMcp ? null : {}));
@@ -636,7 +649,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           askingPermissions(await deps.permissions?.(turn), (status?.protocol ?? 0) >= ASKS_PROTOCOL),
           status?.protocol ?? 0,
         );
-        const { permissions } = held;
+        const permissions = withSessionAllow(held.permissions, session);
         // The team's right hand on a plan (ADR 0137 §4): only a runner that locks the CLI down to our tools gets it,
         // in its own empty folder, with no checkout. "Files only" works in the agent's folders, with no checkout either.
         const chat = permissions?.mode === "chat";
@@ -698,7 +711,8 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
           { ...request, agent },
           {
             signal: io.signal,
-            ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
+            // A project's session (ADR 0295) has its own limit: past it the turn is canceled on the computer.
+            ...(session.timeoutMs || deps.timeoutMs ? { timeoutMs: session.timeoutMs ?? deps.timeoutMs } : {}),
             ...(deps.heldTurnWaitMs !== undefined ? { waitMs: deps.heldTurnWaitMs } : {}),
           },
         ).then(

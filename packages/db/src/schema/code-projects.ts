@@ -52,6 +52,13 @@ export const codeProjects = pgTable(
     /** The port its dev server serves on, unique among the open projects of its computer. */
     devServerPort: integer().notNull(),
     context: jsonb().$type<CodeProjectContext>().notNull(),
+    /**
+     * Commands its sessions' turns run without asking anyone (ADR 0295), as Claude Code's rules (`Bash(npm run build)`),
+     * beside the ones every work turn has; the runner keeps only safe ones. Empty: nothing more.
+     */
+    allowedCommands: text().array().notNull().default(sql`'{}'::text[]`),
+    /** The longest one turn of its sessions may run (ADR 0295): past it the turn is stopped on the computer. */
+    turnTimeoutSeconds: integer().notNull().default(600),
     /** `preparing | ready | failed`; validated in code. `ready`: the folder and its `CLAUDE.md` match `context`. */
     workspaceState: text().notNull().default("preparing"),
     /** Why preparing failed (the last lines). */

@@ -174,6 +174,7 @@ import {
   codeSessionResume,
   loseCodeWorktree,
   recordCodeSessionPlan,
+  rememberCodeSessionCli,
 } from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionApplies, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
 import {
@@ -1779,6 +1780,10 @@ async function executeRunInner(
     }
     if (status === "done" || status === "failed" || status === "canceled") {
       await deps.releaseRunPhones?.(run).catch(() => {});
+    }
+    // A code session's conversation (ADR 0295): the coding CLI session it ran in, kept for its next turn there.
+    if (channelRow?.kind === "code" && brainPlan && brainPlan.kind !== "model") {
+      await rememberCodeSessionCli(db, run).catch(() => {});
     }
     if (status === "done" && standInUsed && !run.background) {
       const line = standInUsed;

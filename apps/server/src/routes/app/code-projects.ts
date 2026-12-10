@@ -2,6 +2,7 @@ import {
   archiveCodeProject,
   CODE_PROJECT_LIMITS,
   CODE_PROJECT_PORT_FIRST,
+  CODE_PROJECT_TURN_TIMEOUT,
   type CodeProjectDeps,
   createCodeProject,
   getCodeProject,
@@ -56,6 +57,17 @@ const CodeProject = z
     }),
     devServerPort: z.number().int(),
     context: CodeProjectContext,
+    cli: z
+      .object({
+        allowedCommands: z.array(z.string()).openapi({
+          description:
+            "Commands its sessions run without asking anyone, as Claude Code's rules (`Bash(npm run build)`).",
+        }),
+        turnTimeoutSeconds: z.number().int().openapi({
+          description: "The longest one turn of its sessions runs before it is stopped on the computer.",
+        }),
+      })
+      .openapi({ description: "How its sessions run the coding CLI (ADR 0295)." }),
     workspace: z.object({
       state: z.enum(["preparing", "ready", "failed"]).openapi({
         description: "`ready`: the folder is on the computer and its `CLAUDE.md` has the settings.",
@@ -72,6 +84,24 @@ const CodeProject = z
   .openapi("CodeProject");
 
 const ProjectParams = OrgParams.extend({ projectId: z.uuid() });
+const AllowedCommands = z
+  .array(
+    z
+      .string()
+      .min(1)
+      .max(CODE_PROJECT_LIMITS.command + 6),
+  )
+  .max(CODE_PROJECT_LIMITS.commands)
+  .openapi({
+    description:
+      "Commands its sessions run without asking (ADR 0295), each one plain command (`npm run build`) or its rule (`Bash(npm run build)`); the whole list.",
+  });
+const TurnTimeout = z
+  .number()
+  .int()
+  .min(CODE_PROJECT_TURN_TIMEOUT.min)
+  .max(CODE_PROJECT_TURN_TIMEOUT.max)
+  .openapi({ description: `One turn's time limit, in seconds (${CODE_PROJECT_TURN_TIMEOUT.default} by default).` });
 const Port = z.number().int().min(1024).max(65_535);
 
 export function codeProjectRoutes(deps: AppDeps) {
@@ -123,6 +153,8 @@ export function codeProjectRoutes(deps: AppDeps) {
                 }),
                 devServerPort: Port.optional(),
                 context: CodeProjectContextInput.optional(),
+                allowedCommands: AllowedCommands.optional(),
+                turnTimeoutSeconds: TurnTimeout.optional(),
               }),
             },
           },
@@ -139,6 +171,8 @@ export function codeProjectRoutes(deps: AppDeps) {
         ...(input.slug !== undefined ? { slug: input.slug } : {}),
         ...(input.devServerPort !== undefined ? { devServerPort: input.devServerPort } : {}),
         ...(input.context ? { context: input.context } : {}),
+        ...(input.allowedCommands ? { allowedCommands: input.allowedCommands } : {}),
+        ...(input.turnTimeoutSeconds !== undefined ? { turnTimeoutSeconds: input.turnTimeoutSeconds } : {}),
       });
       return c.json(project, 201);
     },
@@ -177,6 +211,8 @@ export function codeProjectRoutes(deps: AppDeps) {
                 name: z.string().min(1).max(CODE_PROJECT_LIMITS.name).optional(),
                 devServerPort: Port.optional(),
                 context: CodeProjectContextInput.optional(),
+                allowedCommands: AllowedCommands.optional(),
+                turnTimeoutSeconds: TurnTimeout.optional(),
               }),
             },
           },
@@ -191,6 +227,8 @@ export function codeProjectRoutes(deps: AppDeps) {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.devServerPort !== undefined ? { devServerPort: input.devServerPort } : {}),
         ...(input.context ? { context: input.context } : {}),
+        ...(input.allowedCommands ? { allowedCommands: input.allowedCommands } : {}),
+        ...(input.turnTimeoutSeconds !== undefined ? { turnTimeoutSeconds: input.turnTimeoutSeconds } : {}),
       });
       return c.json(project, 200);
     },
