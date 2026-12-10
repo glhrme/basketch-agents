@@ -14,6 +14,7 @@ import {
 import { agents } from "./agents";
 import { users } from "./auth";
 import { channels } from "./chat";
+import { codeProjects } from "./code-projects";
 import { machines } from "./machines";
 import { organizations } from "./tenancy";
 
@@ -122,6 +123,16 @@ export const codeSessions = pgTable(
      * keep, and on a computer older than protocol 107, which removes the worktree with what wasn't committed in it.
      */
     savedSha: text(),
+    /**
+     * The project it was opened on (ADR 0295): its worktree is made from the project's folder, and its turns take the
+     * project's time limit and allowed commands. Null for a session on a repository or a local project of no project.
+     */
+    codeProjectId: uuid().references(() => codeProjects.id, { onDelete: "set null" }),
+    /**
+     * The coding CLI's session its first conversation last ran in (ADR 0295), as the run left it: the same one is
+     * resumed on its next turn however long it waited. Written only by the server.
+     */
+    claudeSessionId: text(),
     /** How many conversations the session has (ADR 0215 §16): its first one, and each one people added. */
     conversations: smallint().notNull().default(1),
     createdBy: text().references(() => users.id, { onDelete: "set null" }),
@@ -138,6 +149,7 @@ export const codeSessions = pgTable(
     foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
     unique().on(t.orgId, t.channelId),
     index().on(t.orgId, t.createdBy),
+    index().on(t.codeProjectId),
     index().on(t.orgId, t.repo, t.branch),
     index().on(t.machineId),
   ],

@@ -79,6 +79,7 @@ export * from "./code-project-claude-md";
 export * from "./code-projects";
 export * from "./code-session-devices";
 export * from "./code-session-events";
+export * from "./code-session-stream";
 export * from "./code-session-terminals";
 export * from "./code-session-write";
 export * from "./code-sessions";

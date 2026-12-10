@@ -117,3 +117,73 @@ test("a project is made, prepared on the agent's computer, changed and closed; a
   expect((await api(owner)(`/code-projects/${project.id}`, { method: "DELETE" })).status).toBe(204);
   expect((await api(owner)(`/code-projects/${project.id}`)).status).toBe(404);
 });
+
+test("a project's sessions open over the API, and a session's coding CLI is followed as server-sent events", async () => {
+  const server = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
+  t = server;
+  const owner = browser(server);
+  await signUp(owner, "owner@example.com");
+  const org = await seedOrg(owner);
+  const bia = await joinByInvitation(server, owner, org.orgId, "bia@example.com");
+  const api = (b: typeof owner) => (path: string, init?: Parameters<typeof owner>[1]) =>
+    b(`/api/app/organizations/${org.orgId}${path}`, init);
+  const paired = await pairComputer(server, api(owner), { ...RUNNER, exec: true }, { name: "Box" });
+  await server.db
+    .update(schema.agents)
+    .set({ machineId: paired.machineId, brain: "claude_code" })
+    .where(eq(schema.agents.id, org.agentId));
+
+  const made = await api(owner)("/code-projects", {
+    json: { agentId: org.agentId, name: "App", allowedCommands: ["npm run build"], turnTimeoutSeconds: 900 },
+  });
+  expect(made.status).toBe(201);
+  const project = (await made.json()) as { id: string; cli: unknown };
+  expect(project.cli).toEqual({ allowedCommands: ["Bash(npm run build)"], turnTimeoutSeconds: 900 });
+  // Its folder isn't ready (no computer answered): no session yet.
+  const early = await api(owner)(`/code-projects/${project.id}/sessions`, { json: { text: "Add a login page" } });
+  expect(early.status).toBe(409);
+  await server.db
+    .update(schema.codeProjects)
+    .set({ workspaceState: "ready" })
+    .where(eq(schema.codeProjects.id, project.id));
+
+  const opened = await api(owner)(`/code-projects/${project.id}/sessions`, { json: { text: "Add a login page" } });
+  expect(opened.status).toBe(201);
+  const session = (await opened.json()) as { id: string; channelId: string; rootId: string; codeProjectId: string };
+  expect(session.codeProjectId).toBe(project.id);
+  const listed = (await (await api(owner)(`/code-projects/${project.id}/sessions`)).json()) as {
+    sessions: { id: string }[];
+  };
+  expect(listed.sessions.map((s) => s.id)).toEqual([session.id]);
+
+  // Bia isn't in the session's conversation: she follows nothing.
+  expect((await api(bia)(`/code-sessions/${session.id}/events`)).status).toBeGreaterThanOrEqual(403);
+
+  // A run of its agent going on there: the stream starts with it.
+  const [run] = await server.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: org.orgId,
+      agentId: org.agentId,
+      channelId: session.channelId,
+      threadRootId: session.rootId,
+      triggerMessageId: session.rootId,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+      brainSessionId: "s-1",
+      startedAt: new Date(),
+    })
+    .returning();
+  const res = await api(owner)(`/code-sessions/${session.id}/events`);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("text/event-stream");
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("no body");
+  const { value } = await reader.read();
+  const text = new TextDecoder().decode(value);
+  expect(text).toContain("data: ");
+  const line = JSON.parse(text.slice(text.indexOf("data: ") + 6).split("\n")[0] ?? "{}");
+  expect(line).toMatchObject({ type: "system", subtype: "init", run_id: run?.id, session_id: "s-1" });
+  await reader.cancel();
+});

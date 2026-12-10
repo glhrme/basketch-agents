@@ -337,6 +337,37 @@ export interface CodeSessionContext {
    * place: the run claimed the write, or it was read for this run or task. False: it only reads, plans and answers.
    */
   writes?: boolean;
+  /**
+   * A project's session (ADR 0295), with a place: how its coding CLI runs there. `timeoutMs`: the longest one turn
+   * may take before it is stopped on the computer; `allow`: commands it runs without asking anyone, beside a work
+   * turn's own; `keepSession`: its conversation resumes the CLI's session however long it waited.
+   */
+  cli?: CodeSessionCli;
+}
+
+/** How a project's session runs its coding CLI (ADR 0295), from the project's settings. */
+export interface CodeSessionCli {
+  timeoutMs: number;
+  allow: string[];
+  keepSession: true;
+}
+
+/** The project's limits for its sessions' turns (ADR 0295); null when it is gone. */
+async function projectCli(db: Executor, orgId: string, projectId: string): Promise<CodeSessionCli | null> {
+  const [project] = await db
+    .select({
+      allowedCommands: schema.codeProjects.allowedCommands,
+      turnTimeoutSeconds: schema.codeProjects.turnTimeoutSeconds,
+    })
+    .from(schema.codeProjects)
+    .where(and(eq(schema.codeProjects.orgId, orgId), eq(schema.codeProjects.id, projectId)))
+    .limit(1);
+  if (!project) return null;
+  return {
+    timeoutMs: Math.max(60, project.turnTimeoutSeconds) * 1000,
+    allow: project.allowedCommands,
+    keepSession: true,
+  };
 }
 
 const PLACE_PREPARING =
@@ -380,8 +411,10 @@ export async function codeSessionContext(
     .select({ id: schema.agents.id, machineId: schema.agents.machineId })
     .from(schema.agents)
     .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.id, agentId)));
-  const at = placeIn(row, agent ?? { id: agentId, machineId: null });
-  if (!at.place) return at;
+  const placed = placeIn(row, agent ?? { id: agentId, machineId: null });
+  if (!placed.place) return placed;
+  const cli = row.codeProjectId ? await projectCli(db, orgId, row.codeProjectId) : null;
+  const at: CodeSessionContext = cli ? { ...placed, cli } : placed;
   if (as.claimFor) return { ...at, writes: (await claimCodeSessionWrite(db, row, as.claimFor, as.pubsub)).writes };
   if (!as.runId && !as.taskId) return at;
   const writer = await codeSessionWriter(db, row);
@@ -596,6 +629,10 @@ export interface CodeSessionView {
   worktree: { state: CodeWorktreeState; error: string | null; errorCode: "github_access" | null };
   /** A project only on the agent's computer (no remote): no push, no pull request. */
   local: boolean;
+  /** The project it was opened on (ADR 0295), null for none. */
+  codeProjectId: string | null;
+  /** The coding CLI's session its first conversation last ran in (ADR 0295); null before its first turn. */
+  claudeSessionId: string | null;
   pr: { number: number; url: string | null } | null;
   stat: { files: number; added: number; removed: number; at: string | null };
   /** The plan its CLI keeps, pinned on top of the session (§14); null until it keeps one. */
@@ -657,6 +694,8 @@ function viewOf(
         ? { state, error: null, errorCode: "github_access" }
         : { state, error: row.worktreeError, errorCode: null },
     local: isLocalSession(row),
+    codeProjectId: row.codeProjectId ?? null,
+    claudeSessionId: row.claudeSessionId ?? null,
     pr: row.prNumber ? { number: row.prNumber, url: row.prUrl } : null,
     stat: { files: row.files, added: row.added, removed: row.removed, at: row.statAt?.toISOString() ?? null },
     plan: row.plan ?? null,
@@ -834,6 +873,11 @@ export interface CreateCodeSessionInput {
   title?: string;
   /** The conversation it was opened from (a suggestion in it, ADR 0215 §11). */
   from?: CodeSessionFrom;
+  /**
+   * A project of the agent's (ADR 0295), read and checked by `openCodeProjectSession`: the session is on its folder (a
+   * local project), its worktree made from there, and its turns take the project's limits.
+   */
+  project?: { id: string; slug: string; workspacePath: string };
 }
 
 /**
@@ -868,8 +912,9 @@ export async function createCodeSession(
   if (text.length > REQUEST_MAX_CHARS) throw new ValidationError("The request is too long", "code_session.too_long");
   // A repository on a git host (`owner/name` on GitHub, `gitlab:group/project`, or its address), else a local
   // project's name on the agent's computer.
-  const parsed = repoRefFrom(input.repo, await activeConnections(deps.db, orgId));
-  const local = parsed ? null : localProjectName(input.repo);
+  // A project's session (ADR 0295) is a local project's: its folder is the project's.
+  const parsed = input.project ? null : repoRefFrom(input.repo, await activeConnections(deps.db, orgId));
+  const local = input.project ? input.project.slug : parsed ? null : localProjectName(input.repo);
   if (!parsed && !local)
     throw new ValidationError(
       "Give a repository (owner/name, or its address) or a name for a project on the computer",
@@ -951,7 +996,8 @@ export async function createCodeSession(
         agentId: agent.id,
         machineId: agent.machineId,
         repo,
-        repoDir: parsed ? checkoutDirOf(parsed) : `${LOCAL_PROJECTS_DIR}/${repo}`,
+        repoDir: parsed ? checkoutDirOf(parsed) : (input.project?.workspacePath ?? `${LOCAL_PROJECTS_DIR}/${repo}`),
+        ...(input.project ? { codeProjectId: input.project.id } : {}),
         title,
         branch: codeBranchName(agent.handle, title, id),
         worktreePath: codeWorktreePath(id),
@@ -3169,4 +3215,32 @@ export async function removeCodeSessionDevice(
   const ended = rule?.ownerUserId === userId ? await endCodeSessionConsent(deps, orgId, row.id, phoneId) : 0;
   if (removed === "removed" || ended > 0) await announceCodeSession(deps, row);
   return getCodeSession(deps.db, userId, orgId, row.id);
+}
+
+/**
+ * After a run in a session's first conversation (ADR 0295): the coding CLI's session it ran in is kept on the session,
+ * and on its project when it has one, so the next turn there resumes it and the apps can say which it is. Never fails
+ * the run; a run with no computer session, or in another conversation, changes nothing.
+ */
+export async function rememberCodeSessionCli(
+  db: Executor,
+  run: { id: string; orgId: string; channelId: string; threadRootId: string | null },
+) {
+  const row = await codeSessionOfChannel(db, run.orgId, run.channelId);
+  if (!row || run.threadRootId !== row.rootMessageId) return;
+  const [ran] = await db
+    .select({ session: agentRuns.brainSessionId, agentId: agentRuns.agentId })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, run.orgId), eq(agentRuns.id, run.id)))
+    .limit(1);
+  if (!ran?.session || ran.agentId !== row.agentId || ran.session === row.claudeSessionId) return;
+  await db
+    .update(codeSessions)
+    .set({ claudeSessionId: ran.session })
+    .where(and(eq(codeSessions.orgId, row.orgId), eq(codeSessions.id, row.id)));
+  if (row.codeProjectId)
+    await db
+      .update(schema.codeProjects)
+      .set({ claudeSessionId: ran.session, updatedAt: new Date() })
+      .where(and(eq(schema.codeProjects.orgId, row.orgId), eq(schema.codeProjects.id, row.codeProjectId)));
 }

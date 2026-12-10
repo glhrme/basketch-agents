@@ -774,7 +774,14 @@ async function sessionFor(
   conversation: string,
   machineId: string,
   accountId: string | null,
-  options: { fresh?: boolean; promptKey?: string; promptParts?: Record<string, string>; peek?: boolean },
+  options: {
+    fresh?: boolean;
+    promptKey?: string;
+    promptParts?: Record<string, string>;
+    peek?: boolean;
+    /** A project's session (ADR 0295): the conversation's session is resumed however long it waited. */
+    keepSession?: boolean;
+  },
   now: Date,
 ): Promise<{
   id: string;
@@ -857,7 +864,7 @@ async function sessionFor(
       )
       .orderBy(desc(agentRuns.createdAt))
       .limit(1);
-    const recent = last?.sessionId && now.getTime() - last.at.getTime() < SESSION_IDLE_MS;
+    const recent = last?.sessionId && (options.keepSession || now.getTime() - last.at.getTime() < SESSION_IDLE_MS);
     // A live session keeps the system prompt it started with: after an edit to the instructions (or anything
     // else `promptKey` covers) a new one starts, with the conversation so far in its first prompt.
     const samePrompt = options.promptKey === undefined || last?.promptKey === options.promptKey;
@@ -933,6 +940,8 @@ export async function resolveBrain(
   // A code session's conversation (ADR 0215) is pinned to the session's computer and worktree, like a mission's main
   // session: its own agent's turn runs there (an agent called in, or a mission's thread, keeps its own).
   const place = mission?.session ? null : (options.codeSession?.place ?? null);
+  // A project's session (ADR 0295): its turn's time limit, allowed commands and a session kept however long it waited.
+  const cli = place ? (options.codeSession?.cli ?? null) : null;
   const machineId = mission?.session?.machineId ?? place?.machineId ?? agent.machineId ?? null;
   // Read alongside, so no turn waits for it: kept only where that computer borrows a person's internet.
   const lent =
@@ -1053,13 +1062,14 @@ export async function resolveBrain(
             conversation,
             machineId,
             account?.id ?? null,
-            options,
+            { ...options, ...(cli?.keepSession ? { keepSession: true } : {}) },
             options.now ?? new Date(),
           )),
           machineId,
           // Any other chat turn starts in the agent's folder.
           cwd: place?.cwd ?? "",
           ...(place ? { codeSession: true } : {}),
+          ...(cli ? { timeoutMs: cli.timeoutMs, ...(cli.allow.length ? { allow: cli.allow } : {}) } : {}),
         }
       : undefined);
   return {

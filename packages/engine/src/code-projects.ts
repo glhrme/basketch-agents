@@ -4,7 +4,17 @@ import { and, asc, type Database, eq, isNull, ne, schema } from "@agenteschat/db
 import { type Agent, getAgentCached } from "./agents";
 import { editsAgent, seesAgentDetails } from "./audience";
 import { CLAUDE_MD_FILE, mergeClaudeMd, renderCodeProjectClaudeMd } from "./code-project-claude-md";
-import { ensureLocalProject, LOCAL_PROJECTS_DIR, localProjectName, shellQuote, worksInSessions } from "./code-sessions";
+import {
+  type CodeSessionDeps,
+  type CodeSessionView,
+  createCodeSession,
+  ensureLocalProject,
+  LOCAL_PROJECTS_DIR,
+  listCodeSessions,
+  localProjectName,
+  shellQuote,
+  worksInSessions,
+} from "./code-sessions";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
 import { cutTextEnd } from "./format";
 import type { MachineCaller } from "./machine-hub";
@@ -43,7 +53,46 @@ export const CODE_PROJECT_LIMITS = {
   items: 50,
   /** One item's text. */
   item: 300,
+  /** Commands its sessions run without asking (ADR 0295), and one command's length. */
+  commands: 30,
+  command: 200,
 } as const;
+
+/** How long one turn of a project's session may run (ADR 0295): 10 minutes unless the project says otherwise. */
+export const CODE_PROJECT_TURN_TIMEOUT = { default: 600, min: 60, max: 3 * 3600 } as const;
+
+/**
+ * A command a project's sessions run without asking, as Claude Code's rule (ADR 0295): `npm run build` becomes
+ * `Bash(npm run build)`, a rule given as `Bash(…)` stays. One line, no rule inside it; null when it isn't one. The
+ * runner checks it again (`isSafeRule`) and drops what it wouldn't let anyone allow.
+ */
+export function commandRuleOf(raw: string): string | null {
+  const text = raw.trim();
+  const inner = /^Bash\((.*)\)$/s.exec(text)?.[1]?.trim() ?? text;
+  if (!inner || inner.length > CODE_PROJECT_LIMITS.command) return null;
+  if (/[\n\r()`$;&|<>]/.test(inner)) return null;
+  return `Bash(${inner})`;
+}
+
+function checkedCommands(items: string[] | undefined): string[] {
+  const kept = [...new Set((items ?? []).map((c) => c.trim()).filter(Boolean))];
+  if (kept.length > CODE_PROJECT_LIMITS.commands)
+    throw new ValidationError("Too many allowed commands", "code_project.too_many", { field: "allowedCommands" });
+  return kept.map((c) => {
+    const rule = commandRuleOf(c);
+    if (!rule)
+      throw new ValidationError("An allowed command must be one plain command", "code_project.bad_command", {
+        command: c.slice(0, 80),
+      });
+    return rule;
+  });
+}
+
+function checkedTimeout(seconds: number) {
+  if (!Number.isInteger(seconds) || seconds < CODE_PROJECT_TURN_TIMEOUT.min || seconds > CODE_PROJECT_TURN_TIMEOUT.max)
+    throw new ValidationError("The time limit must be between 1 minute and 3 hours", "code_project.bad_timeout");
+  return seconds;
+}
 
 /** What a failed preparation keeps of the reason. */
 const ERROR_CHARS = 2_000;
@@ -143,6 +192,8 @@ export interface CodeProjectView {
   claudeSessionId: string | null;
   devServerPort: number;
   context: CodeProjectContext;
+  /** How its sessions run the coding CLI (ADR 0295): commands allowed without asking, one turn's time limit. */
+  cli: { allowedCommands: string[]; turnTimeoutSeconds: number };
   workspace: {
     state: CodeProjectWorkspaceState;
     error: string | null;
@@ -168,6 +219,7 @@ function viewOf(row: CodeProjectRow, canEdit: boolean): CodeProjectView {
     claudeSessionId: row.claudeSessionId,
     devServerPort: row.devServerPort,
     context: row.context,
+    cli: { allowedCommands: row.allowedCommands, turnTimeoutSeconds: row.turnTimeoutSeconds },
     workspace: {
       state: codeProjectWorkspaceStateOf(row.workspaceState),
       error: row.workspaceError,
@@ -245,6 +297,10 @@ export interface CreateCodeProjectInput {
   /** The dev server's port; the computer's next free one from 5173 when left out. */
   devServerPort?: number;
   context?: CodeProjectContextInput;
+  /** Commands its sessions run without asking (ADR 0295); none when left out. */
+  allowedCommands?: string[];
+  /** One turn's time limit in seconds (ADR 0295); 600 when left out. */
+  turnTimeoutSeconds?: number;
 }
 
 /** Makes a project: its row now, its folder and `CLAUDE.md` on the agent's computer right after. */
@@ -264,6 +320,8 @@ export async function createCodeProject(
     );
   const machineId = await requireComputer(deps.db, agent);
   const context = codeProjectContextOf(input.context);
+  const allowedCommands = checkedCommands(input.allowedCommands);
+  const turnTimeoutSeconds = checkedTimeout(input.turnTimeoutSeconds ?? CODE_PROJECT_TURN_TIMEOUT.default);
   const chosen = input.devServerPort === undefined ? null : checkedPort(input.devServerPort);
   if (chosen !== null && (await usedPorts(deps.db, machineId)).has(chosen))
     throw new ConflictError("Another project on this computer uses that port", "code_project.port_taken", {
@@ -284,6 +342,8 @@ export async function createCodeProject(
           workspacePath: codeProjectWorkspacePath(slug),
           devServerPort,
           context,
+          allowedCommands,
+          turnTimeoutSeconds,
           createdBy: userId,
         })
         .returning();
@@ -378,6 +438,9 @@ export interface UpdateCodeProjectInput {
   devServerPort?: number;
   /** The whole settings: what is left out becomes empty. */
   context?: CodeProjectContextInput;
+  /** The whole list (ADR 0295); left out: as it was. */
+  allowedCommands?: string[];
+  turnTimeoutSeconds?: number;
 }
 
 /**
@@ -395,6 +458,10 @@ export async function updateCodeProject(
   const name = input.name === undefined ? row.name : checkedName(input.name);
   const context = input.context === undefined ? row.context : codeProjectContextOf(input.context);
   const devServerPort = input.devServerPort === undefined ? row.devServerPort : checkedPort(input.devServerPort);
+  const allowedCommands =
+    input.allowedCommands === undefined ? row.allowedCommands : checkedCommands(input.allowedCommands);
+  const turnTimeoutSeconds =
+    input.turnTimeoutSeconds === undefined ? row.turnTimeoutSeconds : checkedTimeout(input.turnTimeoutSeconds);
   if (
     devServerPort !== row.devServerPort &&
     row.machineId &&
@@ -412,6 +479,8 @@ export async function updateCodeProject(
         name,
         context,
         devServerPort,
+        allowedCommands,
+        turnTimeoutSeconds,
         updatedAt: new Date(),
         ...(stale ? { workspaceState: "preparing", workspaceError: null } : {}),
       })
@@ -461,6 +530,50 @@ export async function setCodeProjectClaudeSession(
     .update(projects)
     .set({ claudeSessionId: sessionId, updatedAt: new Date() })
     .where(and(eq(projects.orgId, orgId), eq(projects.id, projectId)));
+}
+
+/* ───────── its sessions: a worktree each (ADR 0295) ───────── */
+
+/**
+ * Opens a session on a project (ADR 0295): a code session (ADR 0215) whose local project is the project's folder, so
+ * it works in a worktree of its own made from there (`.worktrees/c-<id>`, on its own branch), its first conversation
+ * resumes one coding CLI session, and its turns take the project's time limit and allowed commands. `text` is the
+ * request, the conversation's first message. Who reads the project and whom its agent answers opens one; the project
+ * must be ready on the computer its agent uses now.
+ */
+export async function openCodeProjectSession(
+  deps: CodeSessionDeps & { postRequest: (channelId: string, rootId: string, text: string) => Promise<unknown> },
+  userId: string,
+  orgId: string,
+  projectId: string,
+  input: { text: string; title?: string },
+): Promise<CodeSessionView> {
+  const row = await projectRow(deps.db, orgId, projectId);
+  const { agent } = await projectAgent(deps.db, userId, orgId, row.agentId, false).catch((error) => {
+    throw error instanceof NotFoundError ? new NotFoundError("Project not found") : error;
+  });
+  if (codeProjectWorkspaceStateOf(row.workspaceState) !== "ready")
+    throw new ConflictError("The project's folder isn't ready yet", "code_project.not_ready");
+  if (!row.machineId || row.machineId !== agent.machineId)
+    throw new ConflictError("The project's folder is on a computer its agent no longer uses", "code_project.moved");
+  return createCodeSession(deps, userId, orgId, {
+    agentId: agent.id,
+    repo: row.slug,
+    text: input.text,
+    ...(input.title ? { title: input.title } : {}),
+    project: { id: row.id, slug: row.slug, workspacePath: row.workspacePath },
+  });
+}
+
+/** The project's open sessions `userId` takes part in, newest activity first (ADR 0295). */
+export async function listCodeProjectSessions(
+  db: Database,
+  userId: string,
+  orgId: string,
+  projectId: string,
+): Promise<CodeSessionView[]> {
+  await getCodeProject(db, userId, orgId, projectId);
+  return (await listCodeSessions(db, userId, orgId)).filter((s) => s.codeProjectId === projectId);
 }
 
 /* ───────── the folder and its CLAUDE.md, on the computer ───────── */

@@ -19,19 +19,24 @@ import {
   createCodeConversation,
   createCodeSession,
   endCodeSessionTerminal,
+  followCodeSession,
   getCodeSession,
   keepCodeSuggestionHere,
+  listCodeProjectSessions,
   listCodeSessions,
+  openCodeProjectSession,
   openCodeSuggestion,
   postPersonMessage,
   removeCodeSessionDevice,
   renameCodeConversation,
   renameCodeSession,
+  requireCodeSession,
   retryCodeSession,
   saveCodeSessionFile,
   setCodeConversationClosed,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { streamSSE } from "hono/streaming";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 const tags = ["Code"];
@@ -146,6 +151,12 @@ const CodeSession = z
         .openapi({ description: "A known failure the apps say in the person's words: no GitHub access here." }),
     }),
     local: z.boolean().openapi({ description: "A project only on the agent's computer (no remote)." }),
+    codeProjectId: z.uuid().nullable().openapi({
+      description: "The project it was opened on (ADR 0295): its worktree is made from the project's folder.",
+    }),
+    claudeSessionId: z.string().nullable().openapi({
+      description: "The coding CLI's session its first conversation last ran in, resumed on its next turn (ADR 0295).",
+    }),
     pr: z.object({ number: z.number().int(), url: z.string().nullable() }).nullable(),
     stat: z.object({
       files: z.number().int(),
@@ -198,6 +209,8 @@ const CodeSession = z
   .openapi("CodeSession");
 
 const SessionParams = OrgParams.extend({ sessionId: z.uuid() });
+/** A session's event stream (ADR 0295) says something at least this often, so no proxy closes it as idle. */
+const SSE_KEEPALIVE_MS = 20_000;
 const MessageParams = OrgParams.extend({ messageId: z.uuid() });
 const DeviceParams = SessionParams.extend({ phoneId: z.uuid() });
 const ConversationParams = SessionParams.extend({ rootId: z.uuid() });
@@ -929,6 +942,127 @@ export function codeSessionRoutes(deps: AppDeps) {
       await endCodeSessionTerminal(sessions(), c.get("user").id, orgId, sessionId, terminalId);
       return c.body(null, 204);
     },
+  );
+
+  /* A project's sessions (ADR 0295): each its own worktree made from the project's folder. */
+  const ProjectParams = OrgParams.extend({ projectId: z.uuid() });
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/code-projects/{projectId}/sessions",
+      tags,
+      security,
+      summary: "The project's open sessions I take part in, most recent activity first",
+      request: { params: ProjectParams },
+      responses: { 200: json(z.object({ sessions: z.array(CodeSession) })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, projectId } = c.req.valid("param");
+      return c.json({ sessions: await listCodeProjectSessions(db, c.get("user").id, orgId, projectId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/code-projects/{projectId}/sessions",
+      tags,
+      security,
+      summary:
+        "Opens a session on a project: its conversation now, its own worktree from the project's folder right after",
+      description:
+        "Who reads the project and whom its agent answers. The worktree is `.worktrees/c-<id>` on a branch of its own, made from the project's folder; its turns resume one coding CLI session and take the project's time limit and allowed commands. 409 `code_project.not_ready` while the folder is being prepared, `code_project.moved` when the agent uses another computer now.",
+      request: {
+        params: ProjectParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                text: z.string().min(1).max(20_000).openapi({ description: "The request: the first message." }),
+                title: z.string().min(1).max(120).optional(),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 201: json(CodeSession), ...errors },
+    }),
+    async (c) => {
+      const { orgId, projectId } = c.req.valid("param");
+      const user = c.get("user");
+      const input = c.req.valid("json");
+      const session = await openCodeProjectSession(openingAs(user.id, orgId), user.id, orgId, projectId, {
+        text: input.text,
+        ...(input.title ? { title: input.title } : {}),
+      });
+      deps.wakeWorkers?.();
+      return c.json(session, 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/events",
+      tags,
+      security,
+      summary: "The session's coding CLI live, as Claude Code's stream-json lines (server-sent events)",
+      description:
+        "Whoever reads the session's conversation. Each event is one JSON line in the shape of Claude Code's `stream-json`: `system` (`init`, with the run and the CLI's session), `assistant` (text as it is written, `partial`, and `tool_use`), `user` (`tool_result`, and a command's live `tool_output`) and `result` (how the turn ended). The CLI's own tools come with their input and result; the workspace's tools by name only. The run going on when it opens comes first; a comment every 20 s keeps the connection open. To write to the session, post in its conversation.",
+      request: { params: SessionParams },
+      responses: {
+        200: { description: "Server-sent events", content: { "text/event-stream": { schema: z.string() } } },
+        ...errors,
+      },
+    }),
+    // biome-ignore lint/suspicious/noExplicitAny: an event stream is not one of the route's JSON answers.
+    (async (c: any) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      const userId = c.get("user").id as string;
+      // Checked before the stream opens: a session they can't read answers 404/403 like any other read.
+      await requireCodeSession(db, userId, orgId, sessionId);
+      return streamSSE(c, async (stream) => {
+        const stop = new AbortController();
+        const queue: string[] = [];
+        let wake: (() => void) | null = null;
+        stream.onAbort(() => {
+          stop.abort();
+          wake?.();
+        });
+        const following = followCodeSession(
+          { db, pubsub: adapters.pubsub },
+          userId,
+          orgId,
+          sessionId,
+          (event) => {
+            queue.push(JSON.stringify(event));
+            wake?.();
+          },
+          stop.signal,
+        ).catch(() => {
+          stop.abort();
+          wake?.();
+        });
+        while (!stop.signal.aborted) {
+          const line = queue.shift();
+          if (line !== undefined) {
+            await stream.writeSSE({ data: line });
+            continue;
+          }
+          const quiet = await new Promise<boolean>((resolve) => {
+            const timer = setTimeout(() => resolve(true), SSE_KEEPALIVE_MS);
+            wake = () => {
+              clearTimeout(timer);
+              resolve(false);
+            };
+          });
+          wake = null;
+          if (quiet && !stop.signal.aborted) await stream.write(": keep-alive\n\n");
+        }
+        await following;
+      });
+    }) as never,
   );
 
   return app;
