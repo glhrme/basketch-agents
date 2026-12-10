@@ -73,7 +73,7 @@ it would act as the person who opened it.
   0237; a deployment of several replicas routes the preview origin to one, or waits for the broker to relay across them.
 - **A dev server per session.** The port is the project's, so two sessions of one project preview one at a time.
 - **The phone.** The pane needs a wide screen; the phone shows the agent's screen as before.
-- **The visual canvas** is step 4.
+- **The visual canvas** is step 4 (ADR 0297: the overview's Design section).
 
 ## Consequences
 

@@ -1,0 +1,115 @@
+/*
+ * Design (ADR 0297, `CodeDesign.tsx`): a code project's session's visual spec beside its Preview. The tree and the
+ * canvas side by side (stacked in a narrow pane), the chosen node's fields under them, then the tokens, the notes and
+ * "Apply design to code". The canvas draws the person's own design: its colours come from the spec, not the theme.
+ */
+.code-design {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.code-design__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+}
+@media (max-width: 760px) {
+  .code-design__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.code-design__tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.code-design__branch {
+  padding-left: calc(var(--depth, 0) * var(--space-3));
+}
+.code-design__leaf[aria-current] {
+  font-weight: 600;
+}
+.code-design__kind {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin-left: var(--space-2);
+}
+.code-design__canvas {
+  min-height: calc(var(--control-h-lg) * 4);
+  overflow: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+}
+.code-design__node {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.code-design__node[data-kind="button"],
+.code-design__node[data-kind="input"],
+.code-design__node[data-kind="image"] {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+}
+.code-design__node[data-kind="input"],
+.code-design__node[data-kind="image"] {
+  opacity: 0.7;
+}
+.code-design__node[data-selected] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 2px;
+}
+.code-design__inspector,
+.code-design__tokens,
+.code-design__token-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.code-design__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--control-h-lg) * 3.5), 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.code-design__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.code-design__group {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.code-design__token {
+  min-width: calc(var(--control-h-lg) * 2);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+}
+.code-design__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.code-design__foot > .code-empty,
+.code-design__note > .code-empty {
+  padding: 0;
+}
+.code-design__note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+}

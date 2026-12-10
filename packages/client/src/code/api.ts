@@ -1,6 +1,8 @@
+import type { DesignSpec } from "@agenteschat/ui/design/spec";
 import { enc, type Requester } from "../api/http";
 import type {
   CodeCommand,
+  CodeDesign,
   CodeDiff,
   CodeDiffScope,
   CodeFile,
@@ -87,6 +89,16 @@ export interface CodeApi {
   startPreview(orgId: string, sessionId: string): Promise<CodePreview>;
   /** Stops its dev server. */
   stopPreview(orgId: string, sessionId: string): Promise<CodePreview>;
+  /** Its design (ADR 0297), as the worktree holds it. */
+  design(orgId: string, sessionId: string): Promise<CodeDesign>;
+  /** Saves it, from `rev` (409 `code_design.changed` when the agent changed it meanwhile, unless `overwrite`). */
+  saveDesign(
+    orgId: string,
+    sessionId: string,
+    body: { spec: DesignSpec; rev: string; overwrite?: boolean },
+  ): Promise<CodeDesign>;
+  /** "Apply design to code": asks the session's agent, in its conversation, to read the file and implement it. */
+  applyDesign(orgId: string, sessionId: string, rootId?: string): Promise<{ rootId: string; text: string }>;
 }
 
 export function createCodeApi(request: Requester): CodeApi {
@@ -133,5 +145,12 @@ export function createCodeApi(request: Requester): CodeApi {
     link: (orgId, messageId) => request<CodeSessionLink>(`${org(orgId)}/code-sessions/links/${enc(messageId)}`),
     startPreview: (orgId, sessionId) => request<CodePreview>(`${one(orgId, sessionId)}/preview`, { json: {} }),
     stopPreview: (orgId, sessionId) => request<CodePreview>(`${one(orgId, sessionId)}/preview`, { method: "DELETE" }),
+    design: (orgId, sessionId) => request<CodeDesign>(`${one(orgId, sessionId)}/design`),
+    saveDesign: (orgId, sessionId, body) =>
+      request<CodeDesign>(`${one(orgId, sessionId)}/design`, { method: "PUT", json: body }),
+    applyDesign: (orgId, sessionId, rootId) =>
+      request<{ rootId: string; text: string }>(`${one(orgId, sessionId)}/design/apply`, {
+        json: rootId ? { rootId } : {},
+      }),
   };
 }

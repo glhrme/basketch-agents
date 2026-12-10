@@ -1,6 +1,8 @@
 {
   "app": {
     "pt-BR": [
+      "codeSessions.design.title",
+      "codeSessions.design.tokens.title",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",

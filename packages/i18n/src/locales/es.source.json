@@ -31475,6 +31475,207 @@
   "codeSessions.preview.port": {
     "value": "port {{port}}"
   },
+  "codeSessions.design.title": {
+    "value": "Design"
+  },
+  "codeSessions.design.intro": {
+    "value": "Sketch the screen's components, their layout and the project's tokens here. {{name}} turns the design into code when you apply it."
+  },
+  "codeSessions.design.start": {
+    "value": "Start a design"
+  },
+  "codeSessions.design.startOver": {
+    "value": "Start a new design"
+  },
+  "codeSessions.design.invalid": {
+    "value": "The design file in the worktree can't be read here: {{reason}}"
+  },
+  "codeSessions.design.reading": {
+    "value": "Reading the design"
+  },
+  "codeSessions.design.retry": {
+    "value": "Try again"
+  },
+  "codeSessions.design.starter.title": {
+    "value": "Title"
+  },
+  "codeSessions.design.starter.lead": {
+    "value": "A line about the page."
+  },
+  "codeSessions.design.starter.action": {
+    "value": "Continue"
+  },
+  "codeSessions.design.tree": {
+    "value": "Components"
+  },
+  "codeSessions.design.canvas": {
+    "value": "The design, drawn"
+  },
+  "codeSessions.design.undo": {
+    "value": "Undo"
+  },
+  "codeSessions.design.save": {
+    "value": "Save the design"
+  },
+  "codeSessions.design.apply": {
+    "value": "Apply design to code"
+  },
+  "codeSessions.design.applyNote": {
+    "value": "{{name}} reads the saved design and updates the components."
+  },
+  "codeSessions.design.unsavedNote": {
+    "value": "Apply saves your changes first."
+  },
+  "codeSessions.design.sent": {
+    "value": "Sent to {{name}} in the conversation."
+  },
+  "codeSessions.design.conflict": {
+    "value": "{{name}} changed the design file meanwhile."
+  },
+  "codeSessions.design.takeTheirs": {
+    "value": "Use the file's version"
+  },
+  "codeSessions.design.keepMine": {
+    "value": "Keep mine"
+  },
+  "codeSessions.design.problem": {
+    "value": "This design can't be saved yet: {{reason}}"
+  },
+  "codeSessions.design.notes": {
+    "value": "Notes for the agent"
+  },
+  "codeSessions.design.name": {
+    "value": "Name"
+  },
+  "codeSessions.design.kindLabel": {
+    "value": "Kind"
+  },
+  "codeSessions.design.text": {
+    "value": "Text"
+  },
+  "codeSessions.design.direction": {
+    "value": "Direction"
+  },
+  "codeSessions.design.directions.row": {
+    "value": "Row"
+  },
+  "codeSessions.design.directions.column": {
+    "value": "Column"
+  },
+  "codeSessions.design.gap": {
+    "value": "Gap"
+  },
+  "codeSessions.design.padding": {
+    "value": "Padding"
+  },
+  "codeSessions.design.align": {
+    "value": "Align"
+  },
+  "codeSessions.design.aligns.start": {
+    "value": "Start"
+  },
+  "codeSessions.design.aligns.center": {
+    "value": "Center"
+  },
+  "codeSessions.design.aligns.end": {
+    "value": "End"
+  },
+  "codeSessions.design.aligns.stretch": {
+    "value": "Stretch"
+  },
+  "codeSessions.design.width": {
+    "value": "Width"
+  },
+  "codeSessions.design.fill": {
+    "value": "Fill"
+  },
+  "codeSessions.design.hug": {
+    "value": "Hug"
+  },
+  "codeSessions.design.background": {
+    "value": "Background"
+  },
+  "codeSessions.design.color": {
+    "value": "Text color"
+  },
+  "codeSessions.design.radius": {
+    "value": "Corners"
+  },
+  "codeSessions.design.fontSize": {
+    "value": "Font size"
+  },
+  "codeSessions.design.fontWeight": {
+    "value": "Weight"
+  },
+  "codeSessions.design.none": {
+    "value": "None"
+  },
+  "codeSessions.design.kind.frame": {
+    "value": "Frame"
+  },
+  "codeSessions.design.kind.text": {
+    "value": "Text"
+  },
+  "codeSessions.design.kind.button": {
+    "value": "Button"
+  },
+  "codeSessions.design.kind.input": {
+    "value": "Field"
+  },
+  "codeSessions.design.kind.image": {
+    "value": "Picture"
+  },
+  "codeSessions.design.kind.component": {
+    "value": "Component"
+  },
+  "codeSessions.design.moveUp": {
+    "value": "Move up"
+  },
+  "codeSessions.design.moveDown": {
+    "value": "Move down"
+  },
+  "codeSessions.design.remove": {
+    "value": "Remove"
+  },
+  "codeSessions.design.tokens.title": {
+    "value": "Tokens"
+  },
+  "codeSessions.design.tokens.colors": {
+    "value": "Colors"
+  },
+  "codeSessions.design.tokens.spacing": {
+    "value": "Spacing"
+  },
+  "codeSessions.design.tokens.radii": {
+    "value": "Corners"
+  },
+  "codeSessions.design.tokens.fontSizes": {
+    "value": "Font sizes"
+  },
+  "codeSessions.design.tokens.value": {
+    "value": "Value of {{name}}"
+  },
+  "codeSessions.design.tokens.remove": {
+    "value": "Remove {{name}}"
+  },
+  "codeSessions.design.tokens.newName": {
+    "value": "New token's name"
+  },
+  "codeSessions.design.tokens.add": {
+    "value": "Add"
+  },
+  "codeSessions.design.unsaved": {
+    "value": "unsaved"
+  },
+  "codeSessions.design.invalidWord": {
+    "value": "can't be read"
+  },
+  "codeSessions.design.nodes": {
+    "value": {
+      "one": "{{count}} component",
+      "other": "{{count}} components"
+    }
+  },
   "codeSessions.gitTab.openFile": {
     "value": "Open the file"
   },
@@ -43075,6 +43276,21 @@
   },
   "errors.codeSession.previewPaused": {
     "value": "The computer is paused."
+  },
+  "errors.codeSession.designNotProject": {
+    "value": "Only a code project's session has a design."
+  },
+  "errors.codeSession.designInvalid": {
+    "value": "This isn't a design this app reads."
+  },
+  "errors.codeSession.designChanged": {
+    "value": "The design file changed since you opened it."
+  },
+  "errors.codeSession.designMissing": {
+    "value": "Save the design before applying it."
+  },
+  "errors.codeSession.designConversation": {
+    "value": "That conversation isn't in this session."
   },
   "errors.codeSession.tooManyConversations": {
     "value": "This session already has as many conversations as it takes."

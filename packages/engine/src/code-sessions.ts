@@ -2995,9 +2995,9 @@ export function codeFilePathOk(path: string): boolean {
  * Says what a path is before it is read or written: `ignored`, `outside` (a link, or a folder that resolves out of the
  * worktree), `missing`, else nothing (each step resolved, POSIX `sh` on any computer).
  */
-const fileGuard = (path: string) => [
+const fileGuard = (path: string, opts: { evenIgnored?: boolean } = {}) => [
   `p=${shellQuote(path)}`,
-  `if git check-ignore -q -- "$p" 2>/dev/null; then echo ignored; exit 0; fi`,
+  ...(opts.evenIgnored ? [] : [`if git check-ignore -q -- "$p" 2>/dev/null; then echo ignored; exit 0; fi`]),
   `if [ -L "$p" ]; then echo outside; exit 0; fi`,
   `if [ ! -f "$p" ]; then echo missing; exit 0; fi`,
   `d=$(cd -- "$(dirname -- "$p")" 2>/dev/null && pwd -P) || { echo missing; exit 0; }`,
@@ -3021,11 +3021,20 @@ export async function codeSessionFile(
   return readWorktreeFile(deps, row, path);
 }
 
-async function readWorktreeFile(deps: CodeSessionDeps, row: CodeSessionRow, path: string): Promise<CodeFile> {
+/**
+ * A file of the worktree as its agent reads it. `evenIgnored` reads one git ignores too: only for a file the server
+ * itself names (the design spec of ADR 0297), never a path a person typed.
+ */
+export async function readWorktreeFile(
+  deps: CodeSessionDeps,
+  row: CodeSessionRow,
+  path: string,
+  opts: { evenIgnored?: boolean } = {},
+): Promise<CodeFile> {
   const none = (state: CodeFileState): CodeFile => ({ path, state, content: "", size: 0, truncated: false, rev: "" });
   if (SECRET_FILE.test(path.split("/").pop() ?? "")) return none("secret");
   const command = [
-    ...fileGuard(path),
+    ...fileGuard(path, opts),
     `echo "ok $(wc -c < "$p" | tr -d ' ') $(git hash-object -- "$p")"`,
     `head -c ${CODE_FILE_MAX_BYTES} -- "$p"`,
   ].join("\n");
@@ -3058,10 +3067,7 @@ export async function saveCodeSessionFile(
   input: { path: string; content: string; rev: string; overwrite?: boolean },
 ): Promise<CodeFile> {
   const row = await requireCodeSession(deps.db, userId, orgId, sessionId);
-  // A save is a change the person could ask the agent for: someone it doesn't answer reads the session, no more.
-  const writer = await getAgentCached(deps.db, row.orgId, row.agentId);
-  if (writer && !canTalkTo(writer, userId, speakerOf(await getMembership(deps.db, userId, orgId))))
-    throw await audienceError(deps.db, writer, userId);
+  await requireSessionWriter(deps, row, userId);
   const { path, content } = input;
   if (!codeFilePathOk(path))
     throw new ValidationError("A path inside the worktree is needed", "code_session.file_path");
@@ -3081,6 +3087,22 @@ export async function saveCodeSessionFile(
   if (word !== "ok" || Number(bytes) > CODE_FILE_MAX_BYTES) throw locked();
   if (rev !== input.rev && !input.overwrite)
     throw new ConflictError("The file changed since it was opened", "code_session.file_changed");
+  await writeWorktreeFile(deps, row, path, data);
+  return readWorktreeFile(deps, row, path);
+}
+
+/** Who may change the worktree's files: whoever its agent answers (they could ask it for the same change). */
+export async function requireSessionWriter(deps: CodeSessionDeps, row: CodeSessionRow, userId: string) {
+  const writer = await getAgentCached(deps.db, row.orgId, row.agentId);
+  if (writer && !canTalkTo(writer, userId, speakerOf(await getMembership(deps.db, userId, row.orgId))))
+    throw await audienceError(deps.db, writer, userId);
+}
+
+/**
+ * Writes a file of the worktree as its agent, by the runner's own file op (its folders made, never into a `.git`
+ * folder). The caller has checked the path and who writes.
+ */
+export async function writeWorktreeFile(deps: CodeSessionDeps, row: CodeSessionRow, path: string, data: Buffer) {
   const agent = await getAgentCached(deps.db, row.orgId, row.agentId);
   if (!agent || !deps.hub || !row.machineId || !row.worktreePath) throw new NotFoundError("Agent not found");
   try {
@@ -3095,7 +3117,6 @@ export async function saveCodeSessionFile(
       throw new ConflictError("This session's computer isn't reachable", "code_session.offline");
     throw error;
   }
-  return readWorktreeFile(deps, row, path);
 }
 
 /* ───────── the session's phones (ADR 0215 §18) ───────── */

@@ -36,7 +36,8 @@ export type { PhoneMediaRef, SessionPanel } from "@/components/browser/screen-pa
 
 /**
  * A section of a session's overview: its changes, its computer's screen, the commands its agent runs there, each
- * phone's screen, its files, its terminal; and a code project's session's preview and its CLI live (ADR 0296).
+ * phone's screen, its files, its terminal; and a code project's session's preview and its CLI live (ADR 0296), and
+ * its design beside the preview (ADR 0297).
  */
 export type SectionKey =
   | "changes"
@@ -44,12 +45,22 @@ export type SectionKey =
   | "files"
   | "terminal"
   | "preview"
+  | "design"
   | "cli"
   | "screen:computer"
   | `screen:phone:${string}`;
 
 /** What a section shows. */
-export type SectionKind = "changes" | "computer" | "commands" | "phone" | "files" | "terminal" | "preview" | "cli";
+export type SectionKind =
+  | "changes"
+  | "computer"
+  | "commands"
+  | "phone"
+  | "files"
+  | "terminal"
+  | "preview"
+  | "design"
+  | "cli";
 
 const PHONE_PREFIX = "screen:phone:";
 
@@ -70,6 +81,7 @@ export function sectionKind(key: SectionKey): SectionKind {
     key === "files" ||
     key === "terminal" ||
     key === "preview" ||
+    key === "design" ||
     key === "cli"
   )
     return key;
@@ -93,6 +105,8 @@ export const SECTION_DEFAULTS: Readonly<Record<SectionKind, { expanded: boolean;
   // A code project's session (ADR 0296): its page live, the largest, and its CLI's calls as they happen.
   preview: { expanded: true, weight: 2, min: 240 },
   cli: { expanded: true, weight: 1, min: 140 },
+  // Its design (ADR 0297): folded until the person opens it, then as tall as the preview.
+  design: { expanded: false, weight: 2, min: 320 },
 };
 
 /** A section's header and the hairline over it (px): an open section is at least this plus its body's least. */
@@ -100,8 +114,8 @@ export const SECTION_HEAD = 37;
 
 /** The sections every session has, in their default order. Its phones go after the last screen. */
 const FIXED_SECTIONS: readonly SectionKey[] = ["changes", "screen:computer", "commands", "files", "terminal"];
-/** A code project's session's own (ADR 0296), first: its preview, then its CLI live. */
-const PROJECT_SECTIONS: readonly SectionKey[] = ["preview", "cli"];
+/** A code project's session's own, first: its preview, its design beside it (ADR 0297), then its CLI live (ADR 0296). */
+const PROJECT_SECTIONS: readonly SectionKey[] = ["preview", "design", "cli"];
 
 /** The phones an arrangement keeps: another session's come back where they were, but not forever. */
 const MAX_PHONES = 24;

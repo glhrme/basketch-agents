@@ -1,6 +1,8 @@
 import type { MachineCaller } from "@agenteschat/engine";
 import {
+  APPLY_DESIGN_TEXT,
   addCodeSessionDevice,
+  applyCodeSessionDesign,
   archiveCodeSession,
   CODE_CONVERSATION_TITLE_MAX,
   CODE_SESSION_COMMANDS_MAX,
@@ -9,6 +11,7 @@ import {
   type CodeSessionDeps,
   codeSessionCommands,
   codeSessionCommitDiff,
+  codeSessionDesign,
   codeSessionDiff,
   codeSessionFile,
   codeSessionFiles,
@@ -33,6 +36,7 @@ import {
   renameCodeSession,
   requireCodeSession,
   retryCodeSession,
+  saveCodeSessionDesign,
   saveCodeSessionFile,
   setCodeConversationClosed,
   startCodePreview,
@@ -389,6 +393,19 @@ const CodeFile = z
       .openapi({ description: "What it holds, as git's blob hash: a save sends the one it started from." }),
   })
   .openapi("CodeFile");
+
+const CodeDesign = z
+  .object({
+    path: z.literal(".ui-canvas/current-spec.json"),
+    state: z.enum(["ok", "missing", "invalid"]),
+    spec: z
+      .record(z.string(), z.unknown())
+      .nullable()
+      .openapi({ description: "The spec (`version` 1, `@agenteschat/ui/design/spec`), when the file holds one." }),
+    error: z.string().nullable().openapi({ description: "Why the file isn't a spec this reads." }),
+    rev: z.string().openapi({ description: "The file's git blob hash, empty while it is missing." }),
+  })
+  .openapi("CodeDesign");
 
 /**
  * Code sessions (ADR 0215): a request worked on in its own git worktree on the agent's computer, with its own
@@ -969,6 +986,87 @@ export function codeSessionRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, sessionId } = c.req.valid("param");
       return c.json(await stopCodePreview(previews(), c.get("user").id, orgId, sessionId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/design",
+      tags,
+      security,
+      summary: "The session's design: `.ui-canvas/current-spec.json` in its worktree (ADR 0297)",
+      description:
+        "A code project's session (409 `code_design.not_project`) whose worktree is ready (`code_design.not_ready`), for whoever reads it.",
+      request: { params: SessionParams },
+      responses: { 200: json(CodeDesign), ...errors },
+    }),
+    async (c) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      return c.json(await codeSessionDesign(sessions(), c.get("user").id, orgId, sessionId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/design",
+      tags,
+      security,
+      summary: "Saves the session's design into its worktree, as its agent (ADR 0297)",
+      description:
+        "Checked whole (400 `code_design.invalid` with the reason). 409 `code_design.changed` when the file changed since `rev`, unless `overwrite`.",
+      request: {
+        params: SessionParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                spec: z.record(z.string(), z.unknown()),
+                rev: z.string().max(64).openapi({ description: "The `rev` it was read with: empty for a new file." }),
+                overwrite: z.boolean().optional(),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 200: json(CodeDesign), ...errors },
+    }),
+    async (c) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      return c.json(
+        await saveCodeSessionDesign(sessions(), c.get("user").id, orgId, sessionId, c.req.valid("json")),
+        200,
+      );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/code-sessions/{sessionId}/design/apply",
+      tags,
+      security,
+      summary: "Apply design to code: asks the session's agent to read the spec file and implement it (ADR 0297)",
+      description: `Posts, as the person, in the session's conversation (the first, or \`rootId\`'s): "${APPLY_DESIGN_TEXT}" The file, never its content. 409 \`code_design.missing\` before a save, \`code_design.invalid_file\` when the file isn't a spec.`,
+      request: {
+        params: SessionParams,
+        body: {
+          content: { "application/json": { schema: z.object({ rootId: z.uuid().optional() }) } },
+          required: false,
+        },
+      },
+      responses: { 200: json(z.object({ rootId: z.string(), text: z.string() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, sessionId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const body = (await c.req.json().catch(() => ({}))) as { rootId?: unknown };
+      const rootId = typeof body.rootId === "string" && /^[0-9a-f-]{36}$/i.test(body.rootId) ? body.rootId : undefined;
+      return c.json(
+        await applyCodeSessionDesign(openingAs(userId, orgId), userId, orgId, sessionId, rootId ? { rootId } : {}),
+        200,
+      );
     },
   );
 

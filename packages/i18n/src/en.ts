@@ -13954,6 +13954,88 @@ export const en = {
       /** After the state word: the dev server's port. */
       port: "port {{port}}",
     },
+    /** A code project's session's Design section (ADR 0297): its visual spec beside the preview. */
+    design: {
+      title: "Design",
+      /** Before any spec: `name` is the agent's. */
+      intro:
+        "Sketch the screen's components, their layout and the project's tokens here. {{name}} turns the design into code when you apply it.",
+      start: "Start a design",
+      startOver: "Start a new design",
+      /** The file in the worktree isn't a spec this reads: `reason` says why. */
+      invalid: "The design file in the worktree can't be read here: {{reason}}",
+      reading: "Reading the design",
+      retry: "Try again",
+      /** The starter spec's words. */
+      starter: {
+        title: "Title",
+        lead: "A line about the page.",
+        action: "Continue",
+      },
+      tree: "Components",
+      canvas: "The design, drawn",
+      undo: "Undo",
+      save: "Save the design",
+      apply: "Apply design to code",
+      /** Beside Apply: what it does. `name` is the agent's. */
+      applyNote: "{{name}} reads the saved design and updates the components.",
+      unsavedNote: "Apply saves your changes first.",
+      sent: "Sent to {{name}} in the conversation.",
+      /** The design changed in the worktree while the person edited it. */
+      conflict: "{{name}} changed the design file meanwhile.",
+      takeTheirs: "Use the file's version",
+      keepMine: "Keep mine",
+      /** A spec this can't save yet: `reason` says why. */
+      problem: "This design can't be saved yet: {{reason}}",
+      notes: "Notes for the agent",
+      name: "Name",
+      kindLabel: "Kind",
+      text: "Text",
+      direction: "Direction",
+      directions: { row: "Row", column: "Column" },
+      gap: "Gap",
+      padding: "Padding",
+      align: "Align",
+      aligns: { start: "Start", center: "Center", end: "End", stretch: "Stretch" },
+      width: "Width",
+      fill: "Fill",
+      hug: "Hug",
+      background: "Background",
+      color: "Text color",
+      radius: "Corners",
+      fontSize: "Font size",
+      fontWeight: "Weight",
+      /** No value chosen for a field. */
+      none: "None",
+      kind: {
+        frame: "Frame",
+        text: "Text",
+        button: "Button",
+        input: "Field",
+        image: "Picture",
+        component: "Component",
+      },
+      moveUp: "Move up",
+      moveDown: "Move down",
+      remove: "Remove",
+      tokens: {
+        title: "Tokens",
+        colors: "Colors",
+        spacing: "Spacing",
+        radii: "Corners",
+        fontSizes: "Font sizes",
+        /** A token's value field: `name` is the token's. */
+        value: "Value of {{name}}",
+        remove: "Remove {{name}}",
+        newName: "New token's name",
+        add: "Add",
+      },
+      /** The folded section's line. */
+      unsaved: "unsaved",
+      invalidWord: "can't be read",
+      nodes_one: "{{count}} component",
+      nodes_other: "{{count}} components",
+    },
     /** The panel's Git tab: the branch, what isn't committed, its commits, each diff in place. */
     gitTab: {
       /** On a file's diff: opens the file itself, to edit it. */
@@ -18558,6 +18640,12 @@ export const en = {
       previewFailed: "The dev server didn't start. Check the project's dev script, then try again.",
       previewBusy: "Another program uses the project's port on the computer. Stop it, or change the project's port.",
       previewPaused: "The computer is paused.",
+      /** The design of a code project's session (ADR 0297). */
+      designNotProject: "Only a code project's session has a design.",
+      designInvalid: "This isn't a design this app reads.",
+      designChanged: "The design file changed since you opened it.",
+      designMissing: "Save the design before applying it.",
+      designConversation: "That conversation isn't in this session.",
       /** Opening one more conversation in a session that has as many as it may (ADR 0215 §16). */
       tooManyConversations: "This session already has as many conversations as it takes.",
       /** Closing the session's main conversation (ADR 0215 §16). */

@@ -5437,6 +5437,15 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       stopPreview: async () => {
         throw new Error("code sessions aren't faked");
       },
+      design: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      saveDesign: async () => {
+        throw new Error("code sessions aren't faked");
+      },
+      applyDesign: async () => {
+        throw new Error("code sessions aren't faked");
+      },
       retry: async () => {
         throw new Error("code sessions aren't faked");
       },

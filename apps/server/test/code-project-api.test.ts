@@ -162,6 +162,14 @@ test("a project's sessions open over the API, and a session's coding CLI is foll
   expect(((await preview.json()) as { error: { code: string } }).error.code).toBe("code_preview.not_ready");
   expect((await api(bia)(`/code-sessions/${session.id}/preview`, { json: {} })).status).toBeGreaterThanOrEqual(403);
 
+  // Its design (ADR 0297): the same, through its routes; a save is checked before the worktree is.
+  const design = await api(owner)(`/code-sessions/${session.id}/design`);
+  expect(design.status).toBe(409);
+  expect(((await design.json()) as { error: { code: string } }).error.code).toBe("code_design.not_ready");
+  const apply = await api(owner)(`/code-sessions/${session.id}/design/apply`, { json: {} });
+  expect(((await apply.json()) as { error: { code: string } }).error.code).toBe("code_design.not_ready");
+  expect((await api(bia)(`/code-sessions/${session.id}/design`)).status).toBeGreaterThanOrEqual(403);
+
   // Bia isn't in the session's conversation: she follows nothing.
   expect((await api(bia)(`/code-sessions/${session.id}/events`)).status).toBeGreaterThanOrEqual(403);
 

@@ -110,6 +110,7 @@ describe("the arrangement, pure", () => {
       terminal: { expanded: false, weight: 0.8, min: 120 },
       preview: { expanded: true, weight: 2, min: 240 },
       cli: { expanded: true, weight: 1, min: 140 },
+      design: { expanded: false, weight: 2, min: 320 },
     });
     const sections = resolveSections(DEFAULT_ARRANGEMENT, codeSession());
     expect(keysOf(sections)).toEqual(["changes", "screen:computer", "commands", "files", "terminal"]);
@@ -127,11 +128,23 @@ describe("the arrangement, pure", () => {
     expect(resolveSections(open, null, {}, { terminalOpen: true }).at(-1)?.expanded).toBe(true);
   });
 
-  test("a code project's session leads with its Preview and Live work, open; any other session has neither", () => {
+  test("a code project's session leads with its Preview, Design and Live work; any other session has none", () => {
     const sections = resolveSections(DEFAULT_ARRANGEMENT, codeSession({ codeProjectId: "project-1" }));
-    expect(keysOf(sections)).toEqual(["preview", "cli", "changes", "screen:computer", "commands", "files", "terminal"]);
-    expect(sections.slice(0, 2).map((s) => s.expanded)).toEqual([true, true]);
-    expect(keysOf(resolveSections(DEFAULT_ARRANGEMENT, codeSession({ codeProjectId: null })))).not.toContain("preview");
+    expect(keysOf(sections)).toEqual([
+      "preview",
+      "design",
+      "cli",
+      "changes",
+      "screen:computer",
+      "commands",
+      "files",
+      "terminal",
+    ]);
+    // Design waits folded until the person opens it.
+    expect(sections.slice(0, 3).map((s) => s.expanded)).toEqual([true, false, true]);
+    const other = keysOf(resolveSections(DEFAULT_ARRANGEMENT, codeSession({ codeProjectId: null })));
+    expect(other).not.toContain("preview");
+    expect(other).not.toContain("design");
   });
 
   test("the stored order stays; a section it lacks goes after the one before it; new phones after the last screen", () => {
